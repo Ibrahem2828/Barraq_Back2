@@ -31075,6 +31075,22 @@
           "required": true,
           "type": "string",
           "write_only": true
+        },
+        {
+          "default": null,
+          "description": "Optional. This device's own refresh token: it stays valid while every other refresh token of the account is revoked. Omit to revoke all of them.",
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "refresh",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "string",
+          "write_only": true
         }
       ],
       "schema": {
@@ -31086,6 +31102,11 @@
           },
           "new_password": {
             "minLength": 10,
+            "type": "string",
+            "writeOnly": true
+          },
+          "refresh": {
+            "description": "Optional. This device's own refresh token: it stays valid while every other refresh token of the account is revoked. Omit to revoke all of them.",
             "type": "string",
             "writeOnly": true
           }

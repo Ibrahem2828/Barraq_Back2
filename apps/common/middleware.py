@@ -6,6 +6,8 @@ import uuid
 
 from django.conf import settings
 
+from .logging import current_request_id
+
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{8,128}$")
 
 
@@ -21,7 +23,11 @@ class RequestIDMiddleware:
         incoming = request.META.get(self.header_name, "")
         request.request_id = incoming if _REQUEST_ID_RE.match(incoming) else uuid.uuid4().hex
         started = time.monotonic()
-        response = self.get_response(request)
+        token = current_request_id.set(request.request_id)
+        try:
+            response = self.get_response(request)
+        finally:
+            current_request_id.reset(token)
         response["X-Request-ID"] = request.request_id
         response["X-Response-Time-Ms"] = str(round((time.monotonic() - started) * 1000, 2))
         return response

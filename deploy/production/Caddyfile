@@ -48,10 +48,21 @@
 
     @api host api.baraqapp.com
     handle @api {
-        reverse_proxy backend:8000 {
-            header_up X-Forwarded-Proto https
-            header_up X-Forwarded-Host {host}
-            header_down -Server
+        # /api/internal/* is for HMAC-signed AI-service callbacks only, which
+        # travel over the private docker network (http://backend:8000), never
+        # through this public gateway.
+        handle /api/internal/* {
+            respond "not found" 404
+        }
+
+        handle {
+            reverse_proxy backend:8000 {
+                header_up X-Forwarded-Proto https
+                header_up X-Forwarded-Host {host}
+                # Overwritten here, so a client cannot spoof it.
+                header_up X-Baraq-Client-IP {client_ip}
+                header_down -Server
+            }
         }
     }
 
@@ -60,6 +71,7 @@
         reverse_proxy dashboard:3000 {
             header_up X-Forwarded-Proto https
             header_up X-Forwarded-Host {host}
+            header_up X-Baraq-Client-IP {client_ip}
             header_down -Server
         }
     }
@@ -91,6 +103,7 @@
     reverse_proxy web:3000 {
         header_up X-Forwarded-Proto https
         header_up X-Forwarded-Host {host}
+        header_up X-Baraq-Client-IP {client_ip}
         header_down -Server
     }
 }

@@ -119,6 +119,15 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 class ChangePasswordSerializer(serializers.Serializer):
     current_password = serializers.CharField(write_only=True)
     new_password = serializers.CharField(write_only=True, min_length=10)
+    refresh = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        help_text=(
+            "Optional. This device's own refresh token: it stays valid while every other "
+            "refresh token of the account is revoked. Omit to revoke all of them."
+        ),
+    )
 
     def validate_current_password(self, value):
         if not self.context['request'].user.check_password(value):
