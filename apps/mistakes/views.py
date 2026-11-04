@@ -6,6 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.params import parse_int_param
 from apps.summaries.models import Summary
 
 from .models import MistakeEntry
@@ -31,8 +32,9 @@ class MistakeEntryViewSet(viewsets.ModelViewSet):
         params = self.request.query_params
         if params.get('status'):
             queryset = queryset.filter(status=params['status'])
-        if params.get('subject'):
-            queryset = queryset.filter(subject_id=params['subject'])
+        subject = parse_int_param(params, 'subject')
+        if subject:
+            queryset = queryset.filter(subject_id=subject)
         if params.get('category'):
             queryset = queryset.filter(category=params['category'])
         return queryset

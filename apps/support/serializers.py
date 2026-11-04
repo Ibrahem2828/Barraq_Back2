@@ -2,6 +2,8 @@ from django.db import transaction
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.common.validators import MaxJSONSize
+
 from .models import SupportMessage, SupportTicket
 
 
@@ -37,10 +39,11 @@ class SupportTicketDetailSerializer(serializers.ModelSerializer):
 
 
 class SupportTicketCreateSerializer(serializers.ModelSerializer):
-    message = serializers.CharField(write_only=True)
+    message = serializers.CharField(write_only=True, max_length=10000)
 
     class Meta:
         model = SupportTicket
+        extra_kwargs = {'metadata': {'validators': [MaxJSONSize(8192)]}}
         fields = ("id", "subject", "category", "priority", "message", "metadata")
         read_only_fields = ("id",)
 

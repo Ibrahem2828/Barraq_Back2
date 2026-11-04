@@ -33,6 +33,7 @@ class ClassAnnouncementWriteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ClassAnnouncement
+        extra_kwargs = {'body': {'max_length': 10000}}
         fields = ('classroom', 'title', 'body', 'pinned')
 
 
@@ -51,6 +52,7 @@ class ClassEventWriteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ClassEvent
+        extra_kwargs = {'description': {'max_length': 5000}}
         fields = ('classroom', 'title', 'event_type', 'description', 'start_at', 'end_at')
 
     def validate(self, attrs):
@@ -84,6 +86,7 @@ class ClassAssignmentWriteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ClassAssignment
+        extra_kwargs = {'instructions': {'max_length': 20000}}
         fields = ('classroom', 'subject', 'title', 'instructions', 'due_at', 'allow_late', 'max_points', 'status')
 
 
@@ -101,7 +104,7 @@ class AssignmentSubmissionSerializer(serializers.ModelSerializer):
 
 
 class AssignmentSubmitSerializer(serializers.Serializer):
-    text_response = serializers.CharField(required=False, allow_blank=True, default='')
+    text_response = serializers.CharField(required=False, allow_blank=True, default='', max_length=20000)
     file = serializers.FileField(required=False, allow_null=True)
 
     def validate_file(self, value):
@@ -117,7 +120,7 @@ class AssignmentSubmitSerializer(serializers.Serializer):
 
 class AssignmentGradeSerializer(serializers.Serializer):
     grade = serializers.DecimalField(max_digits=6, decimal_places=2, min_value=0)
-    feedback = serializers.CharField(required=False, allow_blank=True, default='')
+    feedback = serializers.CharField(required=False, allow_blank=True, default='', max_length=5000)
 
 
 # -- class quizzes: authoring ----------------------------------------------------
@@ -144,6 +147,7 @@ class ClassQuizQuestionManageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ClassQuizQuestion
+        extra_kwargs = {'text': {'max_length': 5000}, 'explanation': {'max_length': 10000}}
         fields = ('class_quiz', 'question_type', 'text', 'explanation', 'points', 'order', 'choices')
 
     def validate_class_quiz(self, value):
@@ -228,6 +232,7 @@ class ClassQuizWriteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ClassQuiz
+        extra_kwargs = {'description': {'max_length': 5000}}
         fields = ('classroom', 'subject', 'title', 'description', 'time_limit_minutes', 'due_at', 'status')
 
 
@@ -274,7 +279,20 @@ class ClassQuizAttemptSerializer(serializers.ModelSerializer):
 class ClassQuizAnswerSubmitSerializer(serializers.Serializer):
     question = serializers.IntegerField()
     selected_choice = serializers.IntegerField(required=False, allow_null=True)
-    text_answer = serializers.CharField(required=False, allow_blank=True, default='')
+    text_answer = serializers.CharField(required=False, allow_blank=True, default='', max_length=10000)
+
+
+class ClassQuizAnswerAckSerializer(serializers.ModelSerializer):
+    """What a student gets back for saving an answer: no correctness, points or
+    explanation until the attempt is submitted (see ClassQuizAnswerResultSerializer)."""
+
+    question_text = serializers.CharField(source='question.text', read_only=True)
+    question_type = serializers.CharField(source='question.question_type', read_only=True)
+
+    class Meta:
+        model = ClassQuizAnswer
+        fields = ('question', 'question_text', 'question_type', 'selected_choice', 'text_answer')
+        read_only_fields = fields
 
 
 class ClassQuizAnswerResultSerializer(serializers.ModelSerializer):

@@ -28,6 +28,7 @@ class MistakeEntryCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MistakeEntry
+        extra_kwargs = {'question_text': {'max_length': 5000}, 'student_answer_text': {'max_length': 5000}, 'correct_answer_text': {'max_length': 5000}, 'explanation': {'max_length': 10000}}
         fields = (
             'subject', 'topic', 'question_text', 'student_answer_text', 'correct_answer_text',
             'explanation', 'category',
@@ -37,6 +38,7 @@ class MistakeEntryCreateSerializer(serializers.ModelSerializer):
 class MistakeEntryUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = MistakeEntry
+        extra_kwargs = {'explanation': {'max_length': 10000}}
         fields = ('category', 'explanation', 'topic')
 
 

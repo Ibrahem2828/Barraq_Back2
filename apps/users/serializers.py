@@ -55,7 +55,7 @@ class RegisterSerializer(serializers.Serializer):
         allow_blank=True,
         validators=[phone_number_validator],
     )
-    password = serializers.CharField(write_only=True, min_length=10)
+    password = serializers.CharField(write_only=True, min_length=10, max_length=256)
     password_confirm = serializers.CharField(write_only=True)
 
     def validate_email(self, value):
@@ -118,7 +118,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 class ChangePasswordSerializer(serializers.Serializer):
     current_password = serializers.CharField(write_only=True)
-    new_password = serializers.CharField(write_only=True, min_length=10)
+    new_password = serializers.CharField(write_only=True, min_length=10, max_length=256)
     refresh = serializers.CharField(
         write_only=True,
         required=False,
@@ -154,7 +154,7 @@ class PasswordResetRequestSerializer(serializers.Serializer):
 class PasswordResetConfirmSerializer(serializers.Serializer):
     uid = serializers.CharField()
     token = serializers.CharField()
-    new_password = serializers.CharField(write_only=True, min_length=10)
+    new_password = serializers.CharField(write_only=True, min_length=10, max_length=256)
 
 
 class VerifyEmailOTPSerializer(serializers.Serializer):

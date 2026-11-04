@@ -52,12 +52,18 @@ class WaitlistApiTests(APITestCase):
         self.assertEqual(response.data['count'], 1)
         self.assertEqual(WaitlistEntry.objects.count(), 1)
 
-    def test_rejoining_with_a_corrected_name_updates_the_existing_entry(self):
-        self.client.post(reverse('waitlist-join'), {'email': 'student@example.com', 'full_name': 'Sarra'}, format='json')
-        self.client.post(reverse('waitlist-join'), {'email': 'student@example.com', 'full_name': 'Sara'}, format='json')
+    def test_rejoining_never_overwrites_the_existing_entry(self):
+        first = self.client.post(
+            reverse('waitlist-join'), {'email': 'student@example.com', 'full_name': 'Sarra'}, format='json',
+        )
+        second = self.client.post(
+            reverse('waitlist-join'), {'email': 'student@example.com', 'full_name': 'Someone Else'}, format='json',
+        )
 
         self.assertEqual(WaitlistEntry.objects.count(), 1)
-        self.assertEqual(WaitlistEntry.objects.get().full_name, 'Sara')
+        self.assertEqual(WaitlistEntry.objects.get().full_name, 'Sarra')
+        self.assertEqual(second.status_code, status.HTTP_200_OK)
+        self.assertEqual(set(second.data), set(first.data))
 
     def test_invalid_email_is_rejected(self):
         response = self.client.post(

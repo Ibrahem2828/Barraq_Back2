@@ -36,6 +36,8 @@ class LivenessView(APIView):
 class ReadinessView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
+    # Never rate limited (all container probes share one loopback address);
+    # readiness_payload() caches its result for a few seconds instead.
     throttle_classes = []
 
     @extend_schema(tags=["System"], responses={200: HEALTH_RESPONSE, 503: HEALTH_RESPONSE})

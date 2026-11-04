@@ -1,4 +1,5 @@
-from django.db.models import Count
+from django.db.models import Count, IntegerField, OuterRef, Subquery
+from django.db.models.functions import Coalesce
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -6,6 +7,25 @@ from rest_framework.response import Response
 from .models import Project
 from .serializers import ProjectActivitySerializer, ProjectCreateUpdateSerializer, ProjectSerializer
 from .services import record_project_activity
+
+
+def _related_count(project_field, related_name):
+    """Correlated ``COUNT(*)`` of ``Project.<related_name>`` rows.
+
+    Joining ``sources`` and ``ai_jobs`` in one query multiplies the rows
+    (sources x jobs per project) before ``COUNT(DISTINCT ...)`` collapses them
+    again; a subquery per count stays linear.
+    """
+
+    related_model = Project._meta.get_field(related_name).related_model
+    counted = (
+        related_model._default_manager.filter(**{project_field: OuterRef("pk")})
+        .order_by()
+        .values(project_field)
+        .annotate(total=Count("pk"))
+        .values("total")
+    )
+    return Coalesce(Subquery(counted, output_field=IntegerField()), 0)
 
 
 class ProjectViewSet(viewsets.ModelViewSet):
@@ -19,7 +39,10 @@ class ProjectViewSet(viewsets.ModelViewSet):
         return (
             Project.objects.filter(owner=self.request.user)
             .select_related("subject")
-            .annotate(source_count=Count("sources", distinct=True), ai_job_count=Count("ai_jobs", distinct=True))
+            .annotate(
+                source_count=_related_count("project", "sources"),
+                ai_job_count=_related_count("project", "ai_jobs"),
+            )
         )
 
     def get_serializer_class(self):

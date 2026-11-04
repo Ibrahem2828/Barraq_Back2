@@ -4,6 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.admin_dashboard.permissions import HasAdminPermission, IsAdminDashboardUser
+from apps.common.params import parse_int_param
 from apps.organizations import scope as scope_policy
 
 from .models import AIFeedback, AIJob, AIWebhookEvent
@@ -36,7 +37,7 @@ class AdminAIJobViewSet(
             value = self.request.query_params.get(field)
             if value:
                 queryset = queryset.filter(**{field: value})
-        user_id = self.request.query_params.get("user")
+        user_id = parse_int_param(self.request.query_params, "user")
         if user_id:
             queryset = queryset.filter(user_id=user_id)
         return queryset
@@ -84,7 +85,7 @@ class AdminAIFeedbackViewSet(
 
     def get_queryset(self):
         queryset = AIFeedback.objects.select_related("user", "job")
-        rating = self.request.query_params.get("rating")
+        rating = parse_int_param(self.request.query_params, "rating")
         if rating:
             queryset = queryset.filter(rating=rating)
         training_consent = self.request.query_params.get("training_consent")

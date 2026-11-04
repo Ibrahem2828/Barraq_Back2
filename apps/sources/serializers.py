@@ -171,6 +171,7 @@ class StudentSourceCollectionCreateUpdateSerializer(serializers.ModelSerializer)
     name = serializers.CharField(
         required=True,
         allow_blank=False,
+        max_length=255,
         error_messages={
             'required': 'يرجى إدخال اسم للمجلد.',
             'blank': 'يرجى إدخال اسم للمجلد.',
@@ -179,6 +180,7 @@ class StudentSourceCollectionCreateUpdateSerializer(serializers.ModelSerializer)
 
     class Meta:
         model = StudentSourceCollection
+        extra_kwargs = {'description': {'max_length': 5000}}
         fields = ('name', 'description', 'subject', 'project', 'color', 'icon', 'status')
 
     def validate_project(self, value):
@@ -193,6 +195,24 @@ class StudentSourceCollectionCreateUpdateSerializer(serializers.ModelSerializer)
         # resend a project the collection already has.
         if self.instance is None and not attrs.get('project'):
             raise serializers.ValidationError({'project': 'A project is required to create a folder.'})
+        # Re-pointing a folder at another project does not move its sources
+        # (they keep their own project), so an AI job scoped to the folder
+        # would mix project A material under project B. Refuse the change
+        # while any source would end up in a different project than the folder.
+        if self.instance is not None and 'project' in attrs:
+            new_project = attrs['project']
+            new_project_id = new_project.id if new_project else None
+            if new_project_id != self.instance.project_id and self.instance.sources.exclude(
+                project_id=new_project_id
+            ).exists():
+                raise serializers.ValidationError(
+                    {
+                        'project': (
+                            'Cannot change the project of a folder that contains sources. '
+                            'Move the sources out of the folder first.'
+                        )
+                    }
+                )
         return attrs
 
     def create(self, validated_data):
@@ -307,6 +327,7 @@ class StudentSourceCreateSerializer(serializers.ModelSerializer):
     title = serializers.CharField(
         required=True,
         allow_blank=False,
+        max_length=255,
         error_messages={
             'required': 'يرجى إدخال عنوان للمصدر.',
             'blank': 'يرجى إدخال عنوان للمصدر.',
@@ -323,6 +344,7 @@ class StudentSourceCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = StudentSource
+        extra_kwargs = {'description': {'max_length': 5000}}
         fields = ('id', 'title', 'description', 'project', 'subject', 'collection', 'file')
         read_only_fields = ('id',)
 
@@ -391,6 +413,7 @@ class StudentSourceUpdateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = StudentSource
+        extra_kwargs = {'description': {'max_length': 5000}}
         fields = ('title', 'description', 'project', 'subject', 'collection')
 
     def validate_collection(self, value):

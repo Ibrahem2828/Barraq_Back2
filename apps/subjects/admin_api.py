@@ -1,6 +1,7 @@
 from rest_framework import filters, viewsets
 
 from apps.admin_dashboard.permissions import HasAdminPermission, IsAdminDashboardUser
+from apps.common.params import parse_int_param
 from apps.organizations import scope as scope_policy
 
 from .models import EducationStage, Subject
@@ -53,7 +54,7 @@ class AdminSubjectViewSet(scope_policy.TenantScopedQuerysetMixin, viewsets.Model
 
     def get_queryset(self):
         queryset = Subject.objects.select_related("education_stage").all()
-        education_stage = self.request.query_params.get("education_stage")
+        education_stage = parse_int_param(self.request.query_params, "education_stage")
         is_active = self.request.query_params.get("is_active")
         if education_stage:
             queryset = queryset.filter(education_stage_id=education_stage)

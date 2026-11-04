@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -18,6 +19,7 @@ from .models import (
     ClassAnnouncement,
     ClassAssignment,
     ClassQuiz,
+    ClassQuizAnswer,
     ClassQuizAttempt,
     ClassQuizChoice,
     ClassQuizQuestion,
@@ -323,3 +325,150 @@ class StartClassQuizAttemptTransactionTests(TransactionTestCase):
         self.assertEqual(first.status_code, status.HTTP_201_CREATED)
         self.assertEqual(second.status_code, status.HTTP_201_CREATED)
         self.assertEqual(first.data['id'], second.data['id'])
+
+
+@override_settings(ALLOWED_HOSTS=['testserver', 'localhost', '127.0.0.1'])
+class ClassQuizDeadlineAndAnswerLeakTests(TransactionTestCase):
+    """Server-side enforcement of time_limit_minutes / due_at, no answer key
+    before submit, and locked (atomic) submit."""
+
+    def setUp(self):
+        owner = User.objects.create_user(email='cw-dl-owner@example.com', password='StrongPass123', full_name='Owner')
+        organization = Organization.objects.create(name='Deadline School', created_by=owner)
+        self.classroom = Classroom.objects.create(organization=organization, name='D-A')
+        self.student = User.objects.create_user(email='cw-dl-student@example.com', password='StrongPass123', full_name='S')
+        OrganizationMembership.objects.create(
+            organization=organization, user=self.student, member_type='student', status='active'
+        )
+        ClassMembership.objects.create(classroom=self.classroom, user=self.student, status='active')
+        self.quiz = ClassQuiz.objects.create(
+            classroom=self.classroom, title='Timed', status=ClassQuiz.Status.PUBLISHED, time_limit_minutes=10
+        )
+        self.mcq = ClassQuizQuestion.objects.create(
+            class_quiz=self.quiz, question_type='mcq', text='2+2?', points=2, order=1, explanation='Because four.'
+        )
+        self.right = ClassQuizChoice.objects.create(question=self.mcq, text='4', is_correct=True, order=1)
+        ClassQuizChoice.objects.create(question=self.mcq, text='5', is_correct=False, order=2)
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.student)
+
+    def _start(self):
+        response = self.client.post(reverse('class-quiz-start', args=[self.quiz.pk]), {}, format='json')
+        return response
+
+    def _answer(self, attempt_id):
+        return self.client.post(
+            reverse('class-quiz-attempt-answer', args=[attempt_id]),
+            {'question': self.mcq.pk, 'selected_choice': self.right.pk}, format='json',
+        )
+
+    def _age(self, attempt_id, **delta):
+        ClassQuizAttempt.objects.filter(pk=attempt_id).update(started_at=timezone.now() - timedelta(**delta))
+
+    def test_answer_response_does_not_leak_correctness_until_submit(self):
+        attempt_id = self._start().data['id']
+
+        saved = self._answer(attempt_id)
+
+        self.assertEqual(saved.status_code, status.HTTP_200_OK)
+        for leaked in ('is_correct', 'explanation', 'points_awarded'):
+            self.assertNotIn(leaked, saved.data)
+        self.assertEqual(saved.data['selected_choice'], self.right.pk)
+
+        self.client.post(reverse('class-quiz-attempt-submit', args=[attempt_id]), {}, format='json')
+        result = self.client.get(reverse('class-quiz-attempt-result', args=[attempt_id]))
+        self.assertEqual(result.status_code, status.HTTP_200_OK)
+        self.assertTrue(result.data[0]['is_correct'])
+        self.assertEqual(result.data[0]['explanation'], 'Because four.')
+
+    def test_answer_within_the_time_limit_and_grace_is_accepted(self):
+        attempt_id = self._start().data['id']
+        self._age(attempt_id, minutes=10, seconds=10)  # past the limit, inside the 30s grace
+        self.assertEqual(self._answer(attempt_id).status_code, status.HTTP_200_OK)
+
+    def test_answer_after_the_time_limit_is_rejected_and_not_saved(self):
+        attempt_id = self._start().data['id']
+        self._age(attempt_id, minutes=11)
+
+        response = self._answer(attempt_id)
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(response.data['code'], 'class_quiz_deadline_passed')
+        self.assertFalse(ClassQuizAnswer.objects.filter(attempt_id=attempt_id).exists())
+
+    def test_submit_after_the_time_limit_is_rejected_but_closes_with_saved_answers(self):
+        attempt_id = self._start().data['id']
+        self._answer(attempt_id)
+        self._age(attempt_id, minutes=11)
+
+        response = self.client.post(reverse('class-quiz-attempt-submit', args=[attempt_id]), {}, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        attempt = ClassQuizAttempt.objects.get(pk=attempt_id)
+        self.assertEqual(attempt.status, ClassQuizAttempt.Status.SUBMITTED)
+        self.assertEqual(attempt.score, 2)  # the on-time answer still counts
+        self.assertLess(attempt.submitted_at, timezone.now() - timedelta(seconds=30))
+        # ...and a further answer is refused because the attempt is closed.
+        self.assertEqual(self._answer(attempt_id).status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_start_after_due_at_is_rejected(self):
+        ClassQuiz.objects.filter(pk=self.quiz.pk).update(due_at=timezone.now() - timedelta(minutes=5))
+
+        response = self._start()
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(response.data['code'], 'class_quiz_closed')
+        self.assertFalse(ClassQuizAttempt.objects.exists())
+
+    def test_start_before_due_at_is_allowed_and_due_at_caps_answers(self):
+        ClassQuiz.objects.filter(pk=self.quiz.pk).update(due_at=timezone.now() + timedelta(hours=1))
+        attempt_id = self._start().data['id']
+        self.assertEqual(self._answer(attempt_id).status_code, status.HTTP_200_OK)
+
+        # The hour passes (past due_at + grace) while the 10-minute limit would not have.
+        ClassQuiz.objects.filter(pk=self.quiz.pk).update(due_at=timezone.now() - timedelta(minutes=2))
+        self.assertEqual(self._answer(attempt_id).status_code, status.HTTP_409_CONFLICT)
+
+    def test_an_expired_in_progress_attempt_is_closed_so_a_new_one_can_start(self):
+        first_id = self._start().data['id']
+        self._answer(first_id)
+        self._age(first_id, minutes=30)
+
+        second = self._start()
+
+        self.assertEqual(second.status_code, status.HTTP_201_CREATED)
+        self.assertNotEqual(second.data['id'], first_id)
+        first = ClassQuizAttempt.objects.get(pk=first_id)
+        self.assertEqual(first.status, ClassQuizAttempt.Status.SUBMITTED)
+        self.assertEqual(first.score, 2)
+
+    def test_quiz_without_limits_is_unaffected(self):
+        ClassQuiz.objects.filter(pk=self.quiz.pk).update(time_limit_minutes=None)
+        attempt_id = self._start().data['id']
+        self._age(attempt_id, days=3)
+        self.assertEqual(self._answer(attempt_id).status_code, status.HTTP_200_OK)
+        submit = self.client.post(reverse('class-quiz-attempt-submit', args=[attempt_id]), {}, format='json')
+        self.assertEqual(submit.status_code, status.HTTP_200_OK)
+
+    def test_submit_and_answer_lock_the_attempt_inside_a_transaction_and_double_submit_is_refused(self):
+        attempt_id = self._start().data['id']
+        real = QuerySet.select_for_update
+        seen = []
+
+        def guarded(queryset, *args, **kwargs):
+            seen.append(connection.in_atomic_block)
+            if not connection.in_atomic_block:
+                raise TransactionManagementError('select_for_update cannot be used outside of a transaction.')
+            return real(queryset, *args, **kwargs)
+
+        with mock.patch.object(QuerySet, 'select_for_update', autospec=True, side_effect=guarded):
+            answered = self._answer(attempt_id)
+            first = self.client.post(reverse('class-quiz-attempt-submit', args=[attempt_id]), {}, format='json')
+            second = self.client.post(reverse('class-quiz-attempt-submit', args=[attempt_id]), {}, format='json')
+
+        self.assertEqual(answered.status_code, status.HTTP_200_OK)
+        self.assertEqual(first.status_code, status.HTTP_200_OK)
+        self.assertEqual(second.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertGreaterEqual(len(seen), 3)  # answer + both submits (update_or_create locks too)
+        self.assertTrue(all(seen))
+        self.assertEqual(ClassQuizAttempt.objects.get(pk=attempt_id).score, 2)

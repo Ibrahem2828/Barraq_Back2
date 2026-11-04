@@ -1,16 +1,24 @@
 from django.db.models import Prefetch, Q
 
+from apps.common.params import parse_int_param
+
 from .models import Choice, Question, QuestionBankItem, Quiz, QuizAttempt, StudentAnswer
 
 
-def get_user_quizzes(user):
+def get_user_quizzes(user, *, detail=True):
+    if not detail:
+        # List rows only read the quiz's own columns plus subject/project; do
+        # not prefetch every question, choice and attempt.
+        return Quiz.objects.select_related(
+            'user', 'project', 'subject', 'subject__education_stage'
+        ).filter(user=user)
     question_queryset = Question.objects.order_by('order', 'id').prefetch_related(
         Prefetch('choices', queryset=Choice.objects.order_by('order', 'id'))
     )
     attempts_queryset = QuizAttempt.objects.filter(user=user).order_by('-started_at')
 
     return (
-        Quiz.objects.select_related('user', 'subject', 'subject__education_stage')
+        Quiz.objects.select_related('user', 'project', 'subject', 'subject__education_stage')
         .prefetch_related(
             Prefetch('questions', queryset=question_queryset),
             Prefetch('attempts', queryset=attempts_queryset),
@@ -23,7 +31,15 @@ def get_user_quiz_detail(user, quiz_id):
     return get_user_quizzes(user).filter(id=quiz_id).first()
 
 
-def get_user_attempts(user):
+def get_user_attempts(user, *, detail=True):
+    if not detail:
+        return QuizAttempt.objects.select_related(
+            'user',
+            'quiz',
+            'quiz__project',
+            'quiz__subject',
+            'quiz__subject__education_stage',
+        ).filter(user=user)
     answers_queryset = StudentAnswer.objects.select_related(
         'question',
         'selected_choice',
@@ -33,6 +49,7 @@ def get_user_attempts(user):
         QuizAttempt.objects.select_related(
             'user',
             'quiz',
+            'quiz__project',
             'quiz__subject',
             'quiz__subject__education_stage',
         )
@@ -62,7 +79,7 @@ def get_question_bank_items(user, filters=None):
 
     filters = filters or {}
 
-    subject = filters.get('subject')
+    subject = parse_int_param(filters, 'subject')
     if subject:
         queryset = queryset.filter(subject_id=subject)
 

@@ -210,7 +210,14 @@ class PasswordResetRequestView(APIView):
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
             reset_url = f"{settings.FRONTEND_PASSWORD_RESET_URL}?uid={uid}&token={token}"
-            send_password_reset_email.delay(user.email, reset_url)
+            try:
+                send_password_reset_email.delay(user.email, reset_url)
+            except Exception:  # noqa: BLE001 -- broker outage must not become an account-existence oracle
+                # Enqueue only happens for existing accounts, so letting a
+                # broker failure surface as a 500 would reveal which emails
+                # have an account. Log it and answer exactly as for an
+                # unknown address.
+                logger.exception("password_reset_enqueue_failed", extra={"user_id": user.pk})
         return Response({"message": "If the account exists, reset instructions have been sent."})
 
 

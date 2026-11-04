@@ -91,6 +91,7 @@ class UnlockableWriteSerializer(serializers.ModelSerializer):
 class WeeklyChallengeWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = WeeklyChallenge
+        extra_kwargs = {'description': {'max_length': 2000}}
         fields = ('code', 'title', 'description', 'week_start', 'target_value', 'gem_reward', 'is_active')
 
 

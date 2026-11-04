@@ -2,6 +2,8 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
+from apps.common.validators import MaxJSONSize
+
 from .activation import validate_payment_reference
 from .exceptions import SubscriptionError
 from .models import (
@@ -153,6 +155,7 @@ class UserSubscriptionUpdateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserSubscription
+        extra_kwargs = {'metadata': {'validators': [MaxJSONSize(8192)]}}
         fields = (
             'plan_id',
             'plan_code',
@@ -178,7 +181,7 @@ class AdminChangeSubscriptionSerializer(serializers.Serializer):
     )
     status = serializers.ChoiceField(choices=UserSubscription.Status.choices, required=False)
     current_period_end = serializers.DateTimeField(required=False, allow_null=True)
-    metadata = serializers.JSONField(required=False)
+    metadata = serializers.JSONField(required=False, validators=[MaxJSONSize(8192)])
 
     def validate(self, attrs):
         if not attrs.get('plan_id') and not attrs.get('plan_code'):

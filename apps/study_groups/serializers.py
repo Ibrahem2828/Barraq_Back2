@@ -29,6 +29,26 @@ class StudyGroupCreateSerializer(serializers.Serializer):
     max_members = serializers.IntegerField(min_value=2, max_value=50, default=8)
 
 
+class StudyGroupUpdateSerializer(serializers.Serializer):
+    """Owner edit of a group: same bounds as creation, and the new capacity
+    can never drop below the people already in the group."""
+
+    name = serializers.CharField(max_length=255, required=False)
+    max_members = serializers.IntegerField(min_value=2, max_value=50, required=False)
+
+    def validate_max_members(self, value):
+        group = self.context.get('group')
+        if group is not None:
+            current = getattr(group, 'member_count', None)
+            if current is None:
+                current = group.memberships.filter(status=GroupMembership.Status.ACTIVE).count()
+            if value < current:
+                raise serializers.ValidationError(
+                    f'max_members cannot be lower than the current member count ({current}).'
+                )
+        return value
+
+
 class JoinGroupSerializer(serializers.Serializer):
     invite_code = serializers.CharField(max_length=8)
 
@@ -45,7 +65,7 @@ class GroupMembershipSerializer(serializers.ModelSerializer):
 
 class BanMemberSerializer(serializers.Serializer):
     user = serializers.IntegerField()
-    reason = serializers.CharField(required=False, allow_blank=True, default='')
+    reason = serializers.CharField(required=False, allow_blank=True, default='', max_length=255)
 
 
 class GroupGoalSerializer(serializers.ModelSerializer):
@@ -102,7 +122,7 @@ class GroupMessageSerializer(serializers.ModelSerializer):
 
 
 class GroupMessageCreateSerializer(serializers.Serializer):
-    body = serializers.CharField(required=False, allow_blank=True, default='')
+    body = serializers.CharField(required=False, allow_blank=True, default='', max_length=4000)
     attached_source = serializers.PrimaryKeyRelatedField(
         queryset=StudentSource.objects.all(), required=False, allow_null=True
     )
@@ -119,4 +139,4 @@ class GroupMessageCreateSerializer(serializers.Serializer):
 
 
 class ReportMessageSerializer(serializers.Serializer):
-    reason = serializers.CharField(required=False, allow_blank=True, default='')
+    reason = serializers.CharField(required=False, allow_blank=True, default='', max_length=255)

@@ -2,6 +2,8 @@ from rest_framework import mixins, permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from apps.common.params import parse_int_param, parse_uuid_param
+
 from .models import StudentRecommendation
 from .serializers import StudentRecommendationSerializer
 
@@ -19,10 +21,10 @@ class StudentRecommendationViewSet(
         queryset = StudentRecommendation.objects.filter(user=self.request.user).select_related(
             'subject', 'project',
         )
-        subject = self.request.query_params.get('subject')
+        subject = parse_int_param(self.request.query_params, 'subject')
         if subject:
             queryset = queryset.filter(subject_id=subject)
-        project = self.request.query_params.get('project')
+        project = parse_uuid_param(self.request.query_params, 'project')
         if project:
             queryset = queryset.filter(project__public_id=project)
         return queryset

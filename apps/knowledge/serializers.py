@@ -32,7 +32,7 @@ class KnowledgeReplySerializer(serializers.ModelSerializer):
 
 class KnowledgeReplyCreateSerializer(serializers.Serializer):
     thread = serializers.IntegerField()
-    body = serializers.CharField()
+    body = serializers.CharField(max_length=10000)
 
 
 class KnowledgeThreadSerializer(serializers.ModelSerializer):
@@ -65,12 +65,13 @@ class KnowledgeThreadCreateSerializer(serializers.Serializer):
     topic = serializers.CharField(max_length=255, required=False, allow_blank=True, default='')
     thread_type = serializers.ChoiceField(choices=KnowledgeThread.ThreadType.choices, default=KnowledgeThread.ThreadType.QUESTION)
     title = serializers.CharField(max_length=255)
-    body = serializers.CharField(required=False, allow_blank=True, default='')
+    body = serializers.CharField(required=False, allow_blank=True, default='', max_length=10000)
 
 
 class KnowledgeThreadUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = KnowledgeThread
+        extra_kwargs = {'body': {'max_length': 10000}}
         fields = ('title', 'body', 'topic', 'status')
 
 

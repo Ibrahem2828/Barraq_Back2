@@ -6,6 +6,7 @@ from rest_framework.response import Response
 
 from apps.admin_dashboard.permissions import HasAdminPermission, IsAdminDashboardUser
 from apps.admin_dashboard.services import user_has_admin_permission
+from apps.common.validators import MaxJSONSize
 from apps.organizations import scope as scope_policy
 
 from .models import SupportMessage, SupportTicket
@@ -27,6 +28,7 @@ class AdminSupportTicketSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SupportTicket
+        extra_kwargs = {'metadata': {'validators': [MaxJSONSize(8192)]}}
         fields = (
             "id", "user", "user_email", "assigned_to", "assigned_to_email", "subject", "category", "priority",
             "status", "metadata", "resolved_at", "messages", "created_at", "updated_at",

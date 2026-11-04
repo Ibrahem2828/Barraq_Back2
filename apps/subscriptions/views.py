@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from apps.admin_dashboard.permissions import HasAdminPermission, IsAdminDashboardUser
 from apps.admin_dashboard.services import log_admin_action
+from apps.common.params import parse_int_param
 from apps.organizations import scope as scope_policy
 
 from .activation import ensure_paid_entitlement_has_activation
@@ -143,7 +144,7 @@ class AdminUserSubscriptionViewSet(AdminSubscriptionPermissionMixin, viewsets.Mo
         plan = self.request.query_params.get('plan')
         if plan:
             queryset = queryset.filter(plan__code=plan)
-        user = self.request.query_params.get('user')
+        user = parse_int_param(self.request.query_params, 'user')
         if user:
             queryset = queryset.filter(user_id=user)
         return queryset
@@ -200,7 +201,7 @@ class AdminSubscriptionActivationViewSet(AdminSubscriptionPermissionMixin, views
 
     def get_queryset(self):
         queryset = SubscriptionActivation.objects.select_related('user', 'plan', 'activated_by')
-        user = self.request.query_params.get('user')
+        user = parse_int_param(self.request.query_params, 'user')
         if user:
             queryset = queryset.filter(user_id=user)
         return queryset
@@ -218,7 +219,7 @@ class AdminSubscriptionUsageViewSet(AdminSubscriptionPermissionMixin, viewsets.R
 
     def get_queryset(self):
         queryset = SubscriptionUsage.objects.select_related('user', 'subscription', 'subscription__plan')
-        user = self.request.query_params.get('user')
+        user = parse_int_param(self.request.query_params, 'user')
         if user:
             queryset = queryset.filter(user_id=user)
         plan = self.request.query_params.get('plan')

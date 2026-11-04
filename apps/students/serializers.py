@@ -13,6 +13,7 @@ class StudentProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = StudentProfile
+        extra_kwargs = {'study_goal': {'max_length': 2000}}
         fields = (
             'id',
             'education_stage',

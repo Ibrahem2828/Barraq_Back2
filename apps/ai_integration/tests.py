@@ -2,6 +2,7 @@ import hashlib
 import json
 import tempfile
 import time
+import uuid
 from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import Mock, patch
@@ -2346,3 +2347,238 @@ class ProjectlessSourceTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn(PROJECT_REQUIRED_MESSAGE, str(response.data))
         self.assertFalse(AIJob.objects.filter(user=self.user).exists())
+
+
+class CrossProjectScopeTests(APITestCase):
+    """An AI job's sources must all live in the job's own project."""
+
+    def setUp(self):
+        self.media_override = override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+        self.media_override.enable()
+        self.user = User.objects.create_user(email='xp@example.com', password='StrongPass123!', full_name='XP')
+        stage = EducationStage.objects.create(name='Secondary', order=1)
+        self.subject = Subject.objects.create(name='Chem', education_stage=stage, grade_level='12')
+        self.project_a = Project.objects.create(owner=self.user, title='A', subject=self.subject)
+        self.project_b = Project.objects.create(owner=self.user, title='B', subject=self.subject)
+        ensure_default_plans()
+        get_or_create_user_subscription(self.user)
+
+    def tearDown(self):
+        cache.clear()
+        self.media_override.disable()
+
+    def _source(self, name, project):
+        body = f'Content of {name}'.encode()
+        return StudentSource.objects.create(
+            user=self.user, project=project, subject=self.subject, title=name,
+            source_type=StudentSource.SourceType.TEXT,
+            file=SimpleUploadedFile(f'{name}.txt', body, content_type='text/plain'),
+            original_filename=f'{name}.txt', file_size=len(body), mime_type='text/plain',
+            extension='txt', extracted_text=body.decode(), status=StudentSource.Status.READY,
+        )
+
+    def _collection(self, project):
+        return StudentSourceCollection.objects.create(user=self.user, name='folder', project=project)
+
+    def test_collection_project_cannot_change_while_it_holds_sources(self):
+        collection = self._collection(self.project_a)
+        member = self._source('one', self.project_a)
+        member.collection = collection
+        member.save(update_fields=['collection'])
+        self.client.force_authenticate(self.user)
+
+        response = self.client.patch(
+            reverse('student-source-collection-detail', args=[collection.id]),
+            {'project': str(self.project_b.public_id)},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('project', response.data)
+        collection.refresh_from_db()
+        self.assertEqual(collection.project_id, self.project_a.id)
+
+    def test_empty_collection_project_can_still_change_and_same_project_is_a_noop(self):
+        collection = self._collection(self.project_a)
+        self.client.force_authenticate(self.user)
+        url = reverse('student-source-collection-detail', args=[collection.id])
+
+        moved = self.client.patch(url, {'project': str(self.project_b.public_id)}, format='json')
+        self.assertEqual(moved.status_code, status.HTTP_200_OK)
+
+        member = self._source('one', self.project_b)
+        member.collection = collection
+        member.save(update_fields=['collection'])
+        same = self.client.patch(url, {'project': str(self.project_b.public_id), 'name': 'renamed'}, format='json')
+        self.assertEqual(same.status_code, status.HTTP_200_OK)
+
+    def test_job_over_a_collection_with_a_foreign_project_source_is_refused(self):
+        # Legacy / pre-fix data: the folder says A but a member lives in B.
+        collection = self._collection(self.project_a)
+        stray = self._source('stray', self.project_b)
+        StudentSource.objects.filter(pk=stray.pk).update(collection=collection)
+
+        with self.assertRaises(AIRequestError) as raised:
+            create_ai_job(user=self.user, task_type=AIJob.TaskType.FAHES_GENERATE_QUIZ, collection=collection)
+
+        self.assertEqual(raised.exception.domain_code, 'source_project_mismatch')
+        self.assertFalse(AIJob.objects.exists())
+
+    def test_explicit_sources_from_two_projects_are_refused(self):
+        a = self._source('a', self.project_a)
+        b = self._source('b', self.project_b)
+        with self.assertRaises(ValidationError):
+            create_ai_job(
+                user=self.user, task_type=AIJob.TaskType.FAHES_GENERATE_QUIZ, sources=[a, b]
+            )
+
+    def test_explicit_project_must_match_the_single_source(self):
+        a = self._source('a', self.project_a)
+        with self.assertRaises(ValidationError):
+            create_ai_job(
+                user=self.user, task_type=AIJob.TaskType.FAHES_GENERATE_QUIZ,
+                source=a, project=self.project_b,
+            )
+
+    def test_null_project_source_is_allowed_by_default_but_logged_without_content(self):
+        loose = self._source('loose', None)
+        with self.assertLogs('apps.ai_integration.services', level='WARNING') as logs:
+            job, created = create_ai_job(
+                user=self.user, task_type=AIJob.TaskType.KHOLASA_GENERATE_SUMMARY,
+                source=loose, project=self.project_a,
+            )
+        self.assertTrue(created)
+        self.assertEqual(job.project_id, self.project_a.id)
+        joined = '\n'.join(logs.output)
+        self.assertIn(str(loose.id), joined)
+        self.assertNotIn('Content of loose', joined)
+        self.assertNotIn('loose.txt', joined)
+
+    @override_settings(AI_REQUIRE_PROJECT_SCOPED_SOURCES=True)
+    def test_null_project_source_is_rejected_when_the_flag_is_on(self):
+        loose = self._source('loose', None)
+        with self.assertRaises(AIRequestError) as raised:
+            create_ai_job(
+                user=self.user, task_type=AIJob.TaskType.KHOLASA_GENERATE_SUMMARY,
+                source=loose, project=self.project_a,
+            )
+        self.assertEqual(raised.exception.domain_code, 'source_project_required')
+        self.assertFalse(AIJob.objects.exists())
+
+    def test_archived_project_does_not_accept_new_jobs_even_when_inherited(self):
+        source = self._source('a', self.project_a)
+        Project.objects.filter(pk=self.project_a.pk).update(status=Project.Status.ARCHIVED)
+
+        self.client.force_authenticate(self.user)
+        response = self.client.post(
+            reverse('ai-job-list'),
+            {'task_type': AIJob.TaskType.KHOLASA_GENERATE_SUMMARY, 'source': source.id},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data['code'], 'project_not_active')
+        self.assertFalse(AIJob.objects.exists())
+
+    def test_soft_deleted_project_does_not_accept_new_jobs(self):
+        source = self._source('a', self.project_a)
+        Project.objects.filter(pk=self.project_a.pk).update(is_deleted=True)
+        source = StudentSource.objects.get(pk=source.pk)
+        with self.assertRaises(AIRequestError) as raised:
+            create_ai_job(user=self.user, task_type=AIJob.TaskType.KHOLASA_GENERATE_SUMMARY, source=source)
+        self.assertEqual(raised.exception.domain_code, 'project_not_active')
+
+
+class AIJobSubmitRaceAndUpstreamErrorTests(APITestCase):
+    def setUp(self):
+        self.media_override = override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+        self.media_override.enable()
+        self.user = User.objects.create_user(email='race@example.com', password='StrongPass123!', full_name='Race')
+        stage = EducationStage.objects.create(name='Secondary', order=1)
+        subject = Subject.objects.create(name='Bio', education_stage=stage, grade_level='12')
+        self.project = Project.objects.create(owner=self.user, title='P', subject=subject)
+        body = b'Photosynthesis converts light energy into chemical energy.'
+        self.source = StudentSource.objects.create(
+            user=self.user, project=self.project, title='notes', source_type=StudentSource.SourceType.TEXT,
+            file=SimpleUploadedFile('notes.txt', body, content_type='text/plain'),
+            original_filename='notes.txt', file_size=len(body), mime_type='text/plain', extension='txt',
+            extracted_text=body.decode(), status=StudentSource.Status.READY,
+        )
+        ensure_default_plans()
+        get_or_create_user_subscription(self.user)
+
+    def tearDown(self):
+        cache.clear()
+        self.media_override.disable()
+
+    def _blind_precheck(self):
+        """Make the duplicate pre-check see nothing, as the losing request of a
+        true race does, so the insert hits the unique constraint."""
+        real_filter = AIJob.objects.filter
+        calls = {'n': 0}
+
+        def filter_(*args, **kwargs):
+            calls['n'] += 1
+            return AIJob.objects.none() if calls['n'] <= 2 else real_filter(*args, **kwargs)
+
+        return patch.object(AIJob.objects, 'filter', side_effect=filter_)
+
+    def test_losing_a_concurrent_create_returns_the_existing_job(self):
+        winner, created = create_ai_job(
+            user=self.user, task_type=AIJob.TaskType.KHOLASA_GENERATE_SUMMARY, source=self.source
+        )
+        self.assertTrue(created)
+
+        with self._blind_precheck():
+            loser, created_again = create_ai_job(
+                user=self.user, task_type=AIJob.TaskType.KHOLASA_GENERATE_SUMMARY, source=self.source
+            )
+
+        self.assertFalse(created_again)
+        self.assertEqual(loser.pk, winner.pk)
+        self.assertEqual(AIJob.objects.count(), 1)
+
+    def test_the_http_response_for_the_race_loser_matches_a_plain_duplicate(self):
+        self.client.force_authenticate(self.user)
+        payload = {'task_type': AIJob.TaskType.KHOLASA_GENERATE_SUMMARY, 'source': self.source.id}
+        first = self.client.post(reverse('ai-job-list'), payload, format='json')
+        self.assertEqual(first.status_code, status.HTTP_202_ACCEPTED)
+
+        with self._blind_precheck():
+            raced = self.client.post(reverse('ai-job-list'), payload, format='json')
+
+        self.assertEqual(raced.status_code, status.HTTP_200_OK)
+        self.assertEqual(raced.data['public_id'], first.data['public_id'])
+        self.assertEqual(AIJob.objects.count(), 1)
+
+    def _refresh(self, error):
+        job = AIJob.objects.create(
+            user=self.user, project=self.project, character=AIJob.Character.KHOLASA,
+            task_type=AIJob.TaskType.KHOLASA_GENERATE_SUMMARY, idempotency_key=uuid.uuid4().hex * 2,
+            status=AIJob.Status.SUBMITTED, external_job_id='ext-1', input_payload={}, parameters={},
+        )
+        self.client.force_authenticate(self.user)
+        with patch('apps.ai_integration.views.AIServiceClient.get_job', side_effect=error):
+            return self.client.post(reverse('ai-job-refresh', args=[str(job.public_id)]), format='json')
+
+    def test_upstream_401_and_404_are_never_echoed_to_the_browser(self):
+        for upstream in (401, 404, 422):
+            with self.subTest(upstream=upstream):
+                response = self._refresh(
+                    AIServiceError('x', code=ErrorCode.INVALID_SIGNATURE, status_code=upstream)
+                )
+                self.assertEqual(response.status_code, 502)
+                self.assertFalse(response.data['success'])
+                self.assertEqual(response.data['code'], ErrorCode.INVALID_SIGNATURE)
+
+    def test_transient_upstream_failures_map_to_503(self):
+        for error in (
+            AIServiceError('t', code='ai_service_timeout', retryable=True),
+            AIServiceError('u', code='ai_service_unavailable', retryable=True),
+            AIServiceError('s', code=ErrorCode.PROVIDER_UNAVAILABLE, status_code=500, retryable=True),
+        ):
+            with self.subTest(code=error.code):
+                response = self._refresh(error)
+                self.assertEqual(response.status_code, 503)
+                self.assertFalse(response.data['success'])
+                self.assertEqual(response.data['code'], error.code)

@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.common.validators import MaxJSONSize
 from apps.projects.models import Project
 from apps.sources.models import StudentSource
 from apps.subjects.models import Subject
@@ -29,6 +30,7 @@ class DeskNoteWriteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = DeskNote
+        extra_kwargs = {'body': {'max_length': 20000}, 'anchor': {'validators': [MaxJSONSize(4096)]}}
         fields = ('source', 'project', 'note_type', 'body', 'anchor', 'color')
 
     def validate_source(self, value):
@@ -102,7 +104,7 @@ class DeskPreferenceSerializer(serializers.ModelSerializer):
 
 
 class ReadingPositionUpdateSerializer(serializers.Serializer):
-    position = serializers.JSONField()
+    position = serializers.JSONField(validators=[MaxJSONSize(4096)])
 
 
 class DeskHomeSerializer(serializers.Serializer):

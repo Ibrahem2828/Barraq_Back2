@@ -6,6 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.params import parse_date_param, parse_int_param
 from apps.sources.models import StudentSource
 
 from .models import DeskNote, DeskPreference, FocusSession, ReadingPosition, SessionTask
@@ -52,8 +53,9 @@ class DeskNoteViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = DeskNote.objects.filter(user=self.request.user).select_related('source', 'project')
         params = self.request.query_params
-        if params.get('source'):
-            queryset = queryset.filter(source_id=params['source'])
+        source = parse_int_param(params, 'source')
+        if source:
+            queryset = queryset.filter(source_id=source)
         if params.get('note_type'):
             queryset = queryset.filter(note_type=params['note_type'])
         return queryset
@@ -151,7 +153,7 @@ class SessionTaskViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = SessionTask.objects.filter(user=self.request.user)
-        task_date = self.request.query_params.get('task_date')
+        task_date = parse_date_param(self.request.query_params, 'task_date')
         if task_date:
             queryset = queryset.filter(task_date=task_date)
         return queryset

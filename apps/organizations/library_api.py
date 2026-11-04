@@ -16,6 +16,7 @@ from rest_framework.response import Response
 
 from apps.admin_dashboard.permissions import HasAdminPermission, IsAdminDashboardUser
 from apps.admin_dashboard.services import log_admin_action
+from apps.common.params import parse_int_param, parse_uuid_param
 from apps.sources.validators import validate_student_source_file
 from apps.subjects.models import Subject
 
@@ -72,7 +73,7 @@ class LibraryItemSerializer(serializers.ModelSerializer):
 class LibraryItemCreateSerializer(serializers.Serializer):
     file = serializers.FileField(allow_empty_file=False)
     title = serializers.CharField(max_length=255)
-    description = serializers.CharField(required=False, allow_blank=True, default="")
+    description = serializers.CharField(required=False, allow_blank=True, default="", max_length=5000)
     category = serializers.ChoiceField(choices=CATEGORY_CHOICES, default=ClassLibraryItem.Category.HANDOUT)
     organization = serializers.UUIDField(required=False, allow_null=True)
     classroom = serializers.UUIDField(required=False, allow_null=True)
@@ -100,6 +101,7 @@ class LibraryItemUpdateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ClassLibraryItem
+        extra_kwargs = {'description': {'max_length': 5000}}
         fields = ("title", "description", "category", "subject", "status")
 
 
@@ -151,10 +153,12 @@ class AdminClassLibraryViewSet(
         queryset = library.scope_items_for_staff(self.request.user, queryset, self.get_required_permission())
         params = self.request.query_params
         # Filters narrow what the scope already allows; never widen it.
-        if params.get("organization"):
-            queryset = queryset.filter(organization__public_id=params["organization"])
-        if params.get("classroom"):
-            queryset = queryset.filter(classroom__public_id=params["classroom"])
+        organization = parse_uuid_param(params, "organization")
+        if organization:
+            queryset = queryset.filter(organization__public_id=organization)
+        classroom = parse_uuid_param(params, "classroom")
+        if classroom:
+            queryset = queryset.filter(classroom__public_id=classroom)
         if params.get("category"):
             queryset = queryset.filter(category=params["category"])
         if params.get("status"):
@@ -246,12 +250,14 @@ class StudentClassLibraryViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixi
     def get_queryset(self):
         queryset = library.items_for_student(self.request.user)
         params = self.request.query_params
-        if params.get("classroom"):
-            queryset = queryset.filter(classroom__public_id=params["classroom"])
+        classroom = parse_uuid_param(params, "classroom")
+        if classroom:
+            queryset = queryset.filter(classroom__public_id=classroom)
         if params.get("category"):
             queryset = queryset.filter(category=params["category"])
-        if params.get("subject"):
-            queryset = queryset.filter(subject_id=params["subject"])
+        subject = parse_int_param(params, "subject")
+        if subject:
+            queryset = queryset.filter(subject_id=subject)
         if params.get("search"):
             queryset = queryset.filter(title__icontains=params["search"].strip())
         return queryset

@@ -174,6 +174,7 @@ class QuizCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Quiz
+        extra_kwargs = {'topic': {'max_length': 500}, 'description': {'max_length': 5000}}
         fields = (
             'project',
             'subject',
@@ -217,6 +218,7 @@ class QuizUpdateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Quiz
+        extra_kwargs = {'topic': {'max_length': 500}, 'description': {'max_length': 5000}}
         fields = (
             'title',
             'description',
@@ -351,6 +353,7 @@ class SubmitAnswerSerializer(serializers.Serializer):
         required=False,
         allow_blank=True,
         allow_null=True,
+        max_length=10000,
     )
 
     def validate(self, attrs):
@@ -397,6 +400,7 @@ class QuestionBankItemSerializer(serializers.ModelSerializer):
 class ChoiceManageSerializer(serializers.ModelSerializer):
     class Meta:
         model = Choice
+        extra_kwargs = {'text': {'max_length': 2000}}
         fields = ("id", "text", "is_correct", "order")
         read_only_fields = ("id",)
 
@@ -406,6 +410,7 @@ class QuizQuestionManageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Question
+        extra_kwargs = {'text': {'max_length': 5000}, 'explanation': {'max_length': 10000}}
         fields = (
             "id", "quiz", "text", "question_type", "difficulty_level", "explanation", "order", "points", "choices",
         )
