@@ -2266,6 +2266,11 @@
             "minLength": 10,
             "type": "string",
             "writeOnly": true
+          },
+          "refresh": {
+            "description": "Optional. This device's own refresh token: it stays valid while every other refresh token of the account is revoked. Omit to revoke all of them.",
+            "type": "string",
+            "writeOnly": true
           }
         },
         "required": [

@@ -24,18 +24,21 @@ from apps.study_plans.models import StudyTask
 from apps.subjects.models import UserSubject
 
 from .client import AIServiceClient, AIServiceError
-from .error_codes import ErrorCode, is_retryable_error, public_error_message
+from .error_codes import ErrorCode
 from .models import AIFeedback, AIJob, AIWebhookEvent
 from .security import HasInternalServiceKey, verify_webhook
 from .serializers import AIFeedbackSerializer, AIJobCreateSerializer, AIJobListSerializer, AIJobSerializer
 from .services import (
     AI_STAGE_MAP,
+    apply_remote_job_state,
     cancel_job,
     complete_job,
+    complete_or_fail_validation,
     content_sha256,
     create_ai_job,
     fail_job,
     record_ai_stage,
+    remote_failure_error,
 )
 from .tasks import forward_ai_feedback
 
@@ -56,41 +59,23 @@ def _assert_requested_owner(request, resource):
         raise Http404
 
 
-def _remote_failure_error(payload):
-    """Build an ``AIServiceError`` carrying the AI service's own error code
-    (if it named one) so ``fail_job`` records a real taxonomy code on
-    ``AIJob.error_code`` instead of the generic ``ai_job_failed`` fallback."""
+def _as_dict(value):
+    return value if isinstance(value, dict) else {}
 
-    remote_code = str(payload.get('error_code') or (payload.get('error') or {}).get('code') or '')
-    code = remote_code if remote_code in ErrorCode.values_set() else ErrorCode.PROVIDER_UNAVAILABLE
-    return AIServiceError(
-        public_error_message(code),
-        code=code,
-        retryable=is_retryable_error(code),
-    )
+
+def _as_list(value):
+    return value if isinstance(value, list) else []
 
 
 def _complete_or_fail_validation(job, result, metadata=None):
-    """Materialize a completed AI result or terminally reject invalid output.
+    """Materialize a completed AI result or terminally fail the job.
 
-    ``complete_job`` owns its transaction, so a materializer ``ValidationError``
-    has fully rolled back before this helper records the permanent failure in a
-    new transaction. Unexpected storage/database failures are deliberately not
-    caught: the webhook must be retried instead of converting transient
-    infrastructure trouble into a permanent product failure.
+    The logic lives in ``services.complete_or_fail_validation`` (shared with
+    the stale-job sweep); this wrapper only hands it this module's references
+    to the state-machine functions.
     """
 
-    try:
-        return complete_job(job, result, metadata)
-    except ValidationError:
-        return fail_job(
-            job,
-            AIServiceError(
-                public_error_message(ErrorCode.RESULT_VALIDATION_FAILED),
-                code=ErrorCode.RESULT_VALIDATION_FAILED,
-                retryable=False,
-            ),
-        )
+    return complete_or_fail_validation(job, result, metadata, complete=complete_job, fail=fail_job)
 
 
 @extend_schema(tags=['AI Jobs'])
@@ -159,46 +144,18 @@ class AIJobViewSet(viewsets.GenericViewSet):
         if not job.external_job_id or job.status in {AIJob.Status.COMPLETED, AIJob.Status.FAILED, AIJob.Status.CANCELED}:
             return Response(AIJobSerializer(job).data)
         try:
-            data = AIServiceClient().get_job(
+            data = _as_dict(AIServiceClient().get_job(
                 job.external_job_id, user_id=job.user_id
-            ).data
+            ).data)
         except AIServiceError as exc:
             return Response({'success': False, 'message': str(exc), 'code': exc.code}, status=exc.status_code or 503)
-        remote_status = str(data.get('status') or '').lower()
-        # The polled JobView nests everything the completed job produced
-        # under "output" (result, quality/groundedness scores, provider,
-        # usage, security_flags) -- there is no top-level "result" or
-        # "quality_metrics" key on this response, unlike the webhook payload.
-        output = data.get('output') or {}
-        if remote_status == AIJob.Status.COMPLETED and output.get('result'):
-            job = _complete_or_fail_validation(job, output['result'], {
-                'refresh_response': data,
-                'quality_metrics': {
-                    'quality_score': output.get('quality_score'),
-                    'groundedness_score': output.get('groundedness_score'),
-                },
-                'security_flags': output.get('security_flags') or [],
-                'usage': {
-                    'input_tokens': output.get('input_tokens'),
-                    'output_tokens': output.get('output_tokens'),
-                    'estimated_cost_usd': output.get('estimated_cost_usd'),
-                },
-                'provider': {
-                    'account': output.get('provider_account'),
-                    'model': output.get('model_name'),
-                },
-            })
-        elif remote_status == AIJob.Status.FAILED:
-            job = fail_job(job, _remote_failure_error(data))
-        elif remote_status == AIJob.Status.CANCELED:
-            job = cancel_job(job)
-        else:
-            # The AI service reports its own eleven-state vocabulary, of which
-            # Django's status names overlap on exactly one. Matching on
-            # Django's names left every job sitting at `submitted` for its
-            # whole life; record_ai_stage maps the real stage instead, and
-            # ignores an unknown or backwards one rather than applying it.
-            job = record_ai_stage(job, remote_status)
+        job = apply_remote_job_state(
+            job,
+            data,
+            complete_or_fail=_complete_or_fail_validation,
+            fail=fail_job,
+            cancel=cancel_job,
+        )
         return Response(AIJobSerializer(job).data)
 
     @action(detail=True, methods=['post'], url_path='feedback')
@@ -286,6 +243,8 @@ class AIWebhookView(APIView):
             payload = json.loads(raw_body.decode('utf-8'))
         except (UnicodeDecodeError, json.JSONDecodeError):
             return Response({'detail': 'Invalid JSON payload.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not isinstance(payload, dict):
+            return Response({'detail': 'Invalid JSON payload.'}, status=status.HTTP_400_BAD_REQUEST)
         event_id = str(payload.get('event_id') or '')
         external_job_id = str(payload.get('job_id') or payload.get('external_job_id') or '')
         if not event_id or not external_job_id:
@@ -336,17 +295,19 @@ class AIWebhookView(APIView):
                 # metadata.security_flags) -- see
                 # Baraq_AI/app/services/webhook_delivery.py:build_result_webhook_payload.
                 # There is no top-level "telemetry"/"quality_metrics" key.
-                webhook_metadata = payload.get('metadata') or {}
+                # Each nested block is coerced to the shape complete_job reads, so
+                # a malformed metadata block cannot turn a valid result into a 500.
+                webhook_metadata = _as_dict(payload.get('metadata'))
                 _complete_or_fail_validation(job, payload.get('result') or {}, {
                     'webhook': webhook_metadata,
-                    'quality_metrics': webhook_metadata.get('quality') or {},
-                    'security_flags': webhook_metadata.get('security_flags') or [],
-                    'usage': webhook_metadata.get('usage') or {},
-                    'provider': webhook_metadata.get('provider') or {},
-                    'prompt': webhook_metadata.get('prompt') or {},
+                    'quality_metrics': _as_dict(webhook_metadata.get('quality')),
+                    'security_flags': _as_list(webhook_metadata.get('security_flags')),
+                    'usage': _as_dict(webhook_metadata.get('usage')),
+                    'provider': _as_dict(webhook_metadata.get('provider')),
+                    'prompt': _as_dict(webhook_metadata.get('prompt')),
                 })
             elif remote_status == AIJob.Status.FAILED:
-                fail_job(job, _remote_failure_error(payload))
+                fail_job(job, remote_failure_error(payload))
             elif remote_status == AIJob.Status.CANCELED:
                 cancel_job(job)
             else:

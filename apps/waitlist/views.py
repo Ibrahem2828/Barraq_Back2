@@ -2,8 +2,9 @@ from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, status
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+
+from apps.common.throttling import ClientIPScopedRateThrottle
 
 from .models import WaitlistEntry
 from .serializers import WaitlistCountSerializer, WaitlistJoinResponseSerializer, WaitlistJoinSerializer
@@ -17,7 +18,7 @@ class WaitlistJoinView(APIView):
 
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ClientIPScopedRateThrottle]
     throttle_scope = "waitlist"
 
     @extend_schema(request=WaitlistJoinSerializer, responses=WaitlistJoinResponseSerializer)

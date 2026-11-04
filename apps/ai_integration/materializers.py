@@ -27,6 +27,25 @@ from apps.study_plans.models import StudyPlan, StudyPlanProgressLog, StudyTask
 from apps.summaries.models import Summary
 
 
+def _as_int(value, label):
+    """``int()`` that reports a malformed AI/user value as a ValidationError
+    (a permanent, handled failure) instead of a stray ValueError/TypeError."""
+
+    if isinstance(value, bool):
+        raise ValidationError(f"{label} must be a number.")
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValidationError(f"{label} must be a number.") from exc
+
+
+def _as_date(value, label):
+    try:
+        return date.fromisoformat(str(value))
+    except (TypeError, ValueError) as exc:
+        raise ValidationError(f"{label} must be an ISO-8601 date.") from exc
+
+
 def _subject(job):
     return (
         job.subject
@@ -49,6 +68,8 @@ def _validate_question(item, index):
     if difficulty not in dict(DifficultyLevelChoices.choices):
         raise ValidationError(f"Question {index} has an invalid difficulty.")
     choices = item.get("choices") or []
+    if not isinstance(choices, list):
+        raise ValidationError(f"Question {index} choices must be a list.")
     if len(choices) < 2 or len(choices) > 8:
         raise ValidationError(f"Question {index} requires between two and eight choices.")
     correct = item.get("correct_answer_index")
@@ -67,6 +88,8 @@ def materialize_fahes(job, data):
     if subject is None:
         raise ValidationError("A subject is required to materialize a quiz.")
     questions = data.get("questions") or []
+    if not isinstance(questions, list):
+        raise ValidationError("AI output questions must be a list.")
     if not questions:
         raise ValidationError("AI output did not contain questions.")
     if len(questions) > 100:
@@ -85,7 +108,7 @@ def materialize_fahes(job, data):
         quiz_type = QuizTypeChoices.PRACTICE
     time_limit = job.parameters.get("time_limit_minutes")
     if time_limit is not None:
-        time_limit = max(1, min(int(time_limit), 600))
+        time_limit = max(1, min(_as_int(time_limit, "time_limit_minutes"), 600))
     quiz = Quiz.objects.create(
         user=job.user,
         project=job.project,
@@ -112,7 +135,7 @@ def materialize_fahes(job, data):
             difficulty_level=item.get("difficulty") or difficulty,
             explanation=str(item.get("explanation") or ""),
             order=order,
-            points=max(int(item.get("points") or 1), 1),
+            points=max(_as_int(item.get("points") or 1, "Question points"), 1),
         )
         created_choices = []
         correct_index = item.get("correct_answer_index")
@@ -149,19 +172,23 @@ def materialize_khota(job, data):
     if subject is None:
         raise ValidationError("A subject is required to materialize a study plan.")
     days = data.get("plan_days") or []
+    if not isinstance(days, list):
+        raise ValidationError("AI output plan_days must be a list.")
     if not days:
         raise ValidationError("AI output did not contain plan days.")
-    dates = [date.fromisoformat(str(item["date"])) for item in days]
+    if any(not isinstance(day, dict) or not isinstance(day.get("tasks") or [], list) for day in days):
+        raise ValidationError("AI output contains a malformed plan day.")
+    dates = [_as_date(day.get("date"), "Plan day date") for day in days]
     requested_start = job.input_payload.get("start_date") or job.parameters.get("start_date")
     requested_end = job.input_payload.get("end_date") or job.parameters.get("end_date")
-    start = date.fromisoformat(str(requested_start)) if requested_start else min(dates)
-    end = date.fromisoformat(str(requested_end)) if requested_end else max(dates)
+    start = _as_date(requested_start, "start_date") if requested_start else min(dates)
+    end = _as_date(requested_end, "end_date") if requested_end else max(dates)
     requested_daily_minutes = (
         job.input_payload.get("daily_available_minutes")
         or job.parameters.get("daily_minutes")
         or 60
     )
-    daily_limit = max(15, min(int(requested_daily_minutes), 720))
+    daily_limit = max(15, min(_as_int(requested_daily_minutes, "daily_available_minutes"), 720))
     plan = StudyPlan.objects.create(
         user=job.user,
         project=job.project,
@@ -181,12 +208,14 @@ def materialize_khota(job, data):
     per_day = defaultdict(int)
     created_tasks = 0
     for day in days:
-        task_date = date.fromisoformat(str(day["date"]))
+        task_date = _as_date(day.get("date"), "Plan day date")
         if not (start <= task_date <= end):
             raise ValidationError("AI output contains a task date outside the requested plan.")
         used = 0
         for item in day.get("tasks") or []:
-            minutes = int(item.get("estimated_minutes") or 0)
+            if not isinstance(item, dict):
+                raise ValidationError("AI output contains a malformed study task.")
+            minutes = _as_int(item.get("estimated_minutes") or 0, "Task estimated_minutes")
             if minutes <= 0:
                 raise ValidationError("AI output contains a task with an invalid duration.")
             if used + minutes > daily_limit:
@@ -328,7 +357,7 @@ def materialize_sada(job, data):
         cleaned_transcript=cleaned_transcript,
         segments=data.get("segments") or [],
         detected_topics=data.get("detected_topics") or [],
-        duration_seconds=max(int(data.get("duration_seconds") or 0), 0),
+        duration_seconds=max(_as_int(data.get("duration_seconds") or 0, "duration_seconds"), 0),
         confidence_score=data.get("confidence_score"),
     )
     derived_source_id = _create_derived_text_source(job, transcription, cleaned_transcript or transcript)
@@ -413,6 +442,8 @@ def _create_derived_text_source(job, transcription, cleaned_text):
 
 
 def materialize_job(job, data):
+    if not isinstance(data, dict):
+        raise ValidationError("AI output must be a JSON object.")
     mapping = {
         job.TaskType.FAHES_GENERATE_QUIZ: materialize_fahes,
         job.TaskType.KHOTA_GENERATE_PLAN: materialize_khota,

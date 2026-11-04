@@ -1,9 +1,13 @@
+import contextlib
+import logging
 from collections.abc import Mapping
 
 from django.conf import settings
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_ERROR_MESSAGES = {
     status.HTTP_400_BAD_REQUEST: 'Validation error',
@@ -111,11 +115,38 @@ def first_validation_message(data, _depth=0):
     return None
 
 
+def _report_unhandled_exception(exc, context, request_id):
+    """Log and report an exception DRF could not map to a response.
+
+    Without this the generic 500 envelope swallowed the traceback entirely:
+    nothing reached the logs or Sentry. Reporting must never itself raise.
+    """
+
+    request = context.get('request')
+    logger.exception(
+        'unhandled_exception',
+        exc_info=(type(exc), exc, exc.__traceback__),
+        extra={
+            'request_id': request_id,
+            'path': getattr(request, 'path', None),
+            'method': getattr(request, 'method', None),
+        },
+    )
+    # Sentry is optional (only initialised when SENTRY_DSN is set) and
+    # reporting must never turn a 500 into something worse.
+    with contextlib.suppress(Exception):
+        import sentry_sdk
+
+        if sentry_sdk.is_initialized():
+            sentry_sdk.capture_exception(exc)
+
+
 def custom_exception_handler(exc, context):
     response = exception_handler(exc, context)
     request_id = getattr(context.get('request'), 'request_id', None)
 
     if response is None:
+        _report_unhandled_exception(exc, context, request_id)
         errors = {}
         if settings.DEBUG:
             errors['detail'] = str(exc)

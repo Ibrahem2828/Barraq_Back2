@@ -6,7 +6,7 @@ import logging
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
-from django.db import transaction
+from django.db import InterfaceError, OperationalError, transaction
 from django.db.models import Avg, Count
 from django.http import Http404
 from django.utils import timezone
@@ -1061,6 +1061,15 @@ def fail_job(job, error):
     return job
 
 
+def _non_negative_int(value):
+    """Telemetry counters are best-effort: junk must not fail a good result."""
+
+    try:
+        return max(int(value or 0), 0)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
 @transaction.atomic
 def complete_job(job, result_payload, metadata=None):
     # select_for_update() cannot be combined with select_related() on a
@@ -1098,8 +1107,8 @@ def complete_job(job, result_payload, metadata=None):
     job.provider_account = str(provider.get("account") or job.provider_account or "")[:40]
     job.model_name = str(provider.get("model") or job.model_name or "")[:100]
     job.prompt_version = str(prompt.get("version") or job.prompt_version or "")[:40]
-    job.input_tokens = int(usage.get("input_tokens") or 0)
-    job.output_tokens = int(usage.get("output_tokens") or 0)
+    job.input_tokens = _non_negative_int(usage.get("input_tokens"))
+    job.output_tokens = _non_negative_int(usage.get("output_tokens"))
     try:
         job.cost_usd = Decimal(str(usage.get("estimated_cost_usd") or 0))
     except InvalidOperation:
@@ -1121,6 +1130,114 @@ def complete_job(job, result_payload, metadata=None):
         action_url=f"/ai/jobs/{job.public_id}",
     )
     return job
+
+
+def remote_failure_error(payload):
+    """Build an ``AIServiceError`` carrying the AI service's own error code
+    (if it named one) so ``fail_job`` records a real taxonomy code on
+    ``AIJob.error_code`` instead of the generic ``ai_job_failed`` fallback."""
+
+    payload = payload if isinstance(payload, dict) else {}
+    nested = payload.get("error") if isinstance(payload.get("error"), dict) else {}
+    remote_code = str(payload.get("error_code") or nested.get("code") or "")
+    code = remote_code if remote_code in ErrorCode.values_set() else ErrorCode.PROVIDER_UNAVAILABLE
+    return AIServiceError(
+        public_error_message(code),
+        code=code,
+        retryable=is_retryable_error(code),
+    )
+
+
+def complete_or_fail_validation(job, result, metadata=None, *, complete=None, fail=None):
+    """Materialize a completed AI result, or terminally fail the job.
+
+    ``complete_job`` owns its transaction, so any exception raised while
+    materializing has fully rolled back before the permanent failure is
+    recorded in a new transaction (which also refunds the reserved credits).
+
+    A ``ValidationError`` is the expected rejection of bad output. Any OTHER
+    exception (a malformed value a materializer did not anticipate, a
+    constraint violation from AI-supplied data, ...) is also terminal: left to
+    propagate it made the webhook answer 500, the AI service retried the same
+    payload forever and the job never left its in-flight state, holding the
+    learner's credits. It is logged with its traceback and converted to
+    ``RESULT_VALIDATION_FAILED``. Only transient database connectivity errors
+    are re-raised so the delivery is retried instead of a good result being
+    thrown away because the database blinked.
+
+    ``complete``/``fail`` let a caller supply its own references to the two
+    state-machine functions (the views module passes its own, which tests
+    patch).
+    """
+
+    complete = complete or complete_job
+    fail = fail or fail_job
+    try:
+        return complete(job, result, metadata)
+    except ValidationError:
+        pass
+    except (OperationalError, InterfaceError):
+        raise
+    except Exception:  # noqa: BLE001 -- see docstring: never leave a job in flight on bad output
+        logger.exception("Unexpected error materializing AI result for job %s", job.public_id)
+    return fail(
+        job,
+        AIServiceError(
+            public_error_message(ErrorCode.RESULT_VALIDATION_FAILED),
+            code=ErrorCode.RESULT_VALIDATION_FAILED,
+            retryable=False,
+        ),
+    )
+
+
+def apply_remote_job_state(job, data, *, complete_or_fail=None, fail=None, cancel=None):
+    """Apply one polled AI-service job document to ``job``.
+
+    Shared by the user-triggered ``refresh`` action and the stale-job sweep so
+    both go through the same state machine. Returns the (possibly updated)
+    job; terminal jobs are never modified by the functions it delegates to.
+    The keyword arguments let a caller supply its own references to the
+    state-machine functions.
+    """
+
+    complete_or_fail = complete_or_fail or complete_or_fail_validation
+    fail = fail or fail_job
+    cancel = cancel or cancel_job
+    data = data if isinstance(data, dict) else {}
+    remote_status = str(data.get("status") or "").lower()
+    # The polled JobView nests everything the completed job produced
+    # under "output" (result, quality/groundedness scores, provider,
+    # usage, security_flags) -- there is no top-level "result" or
+    # "quality_metrics" key on this response, unlike the webhook payload.
+    output = data.get("output") if isinstance(data.get("output"), dict) else {}
+    if remote_status == AIJob.Status.COMPLETED and output.get("result"):
+        return complete_or_fail(job, output["result"], {
+            "refresh_response": data,
+            "quality_metrics": {
+                "quality_score": output.get("quality_score"),
+                "groundedness_score": output.get("groundedness_score"),
+            },
+            "security_flags": output.get("security_flags") or [],
+            "usage": {
+                "input_tokens": output.get("input_tokens"),
+                "output_tokens": output.get("output_tokens"),
+                "estimated_cost_usd": output.get("estimated_cost_usd"),
+            },
+            "provider": {
+                "account": output.get("provider_account"),
+                "model": output.get("model_name"),
+            },
+        })
+    if remote_status == AIJob.Status.FAILED:
+        return fail(job, remote_failure_error(data))
+    if remote_status == AIJob.Status.CANCELED:
+        return cancel(job)
+    # The AI service reports its own eleven-state vocabulary, of which
+    # Django's status names overlap on exactly one. Matching on
+    # Django's names left every job sitting at `submitted` for its
+    # whole life; record_ai_stage maps the real stage instead, and
+    # ignores an unknown or backwards one rather than applying it.
+    return record_ai_stage(job, remote_status)
 
 
 def cancel_job(job):

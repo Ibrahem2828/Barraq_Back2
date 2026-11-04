@@ -56,17 +56,20 @@ def start_class_quiz_attempt(student, class_quiz):
     if class_quiz.status != ClassQuiz.Status.PUBLISHED:
         raise ValidationError('Only a published quiz can be started.')
     assert_student_in_classroom(student, class_quiz.classroom_id)
-    existing = (
-        ClassQuizAttempt.objects.select_for_update()
-        .filter(student=student, class_quiz=class_quiz, status=ClassQuizAttempt.Status.IN_PROGRESS)
-        .order_by('-started_at')
-        .first()
-    )
-    if existing:
-        return existing
-    return ClassQuizAttempt.objects.create(
-        student=student, class_quiz=class_quiz, max_score=Decimal(str(quiz_max_score(class_quiz)))
-    )
+    # select_for_update() is only legal inside a transaction on PostgreSQL
+    # (ATOMIC_REQUESTS is not enabled), so the lookup + create must share one.
+    with transaction.atomic():
+        existing = (
+            ClassQuizAttempt.objects.select_for_update()
+            .filter(student=student, class_quiz=class_quiz, status=ClassQuizAttempt.Status.IN_PROGRESS)
+            .order_by('-started_at')
+            .first()
+        )
+        if existing:
+            return existing
+        return ClassQuizAttempt.objects.create(
+            student=student, class_quiz=class_quiz, max_score=Decimal(str(quiz_max_score(class_quiz)))
+        )
 
 
 def _grade_choice_answer(question, selected_choice):

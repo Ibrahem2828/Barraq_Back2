@@ -3,6 +3,8 @@ import logging
 from django.contrib.auth import get_user_model
 from django.db import models, transaction
 
+from apps.common.client_ip import get_client_ip as resolve_client_ip
+
 from .models import AdminPermission, AdminRole, AdminUserRole, AuditLog
 
 logger = logging.getLogger(__name__)
@@ -487,12 +489,9 @@ def count_super_admins(exclude_user=None):
 
 
 def get_client_ip(request):
-    if request is None:
-        return None
-    forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-    if forwarded_for:
-        return forwarded_for.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR')
+    # X-Forwarded-For is client-controlled and is deliberately not read; see
+    # apps.common.client_ip for how the real client IP is resolved.
+    return resolve_client_ip(request)
 
 
 def log_admin_action(actor, action, target=None, metadata=None, request=None, *, strict=False):

@@ -293,6 +293,12 @@ if env.bool("USE_S3_STORAGE", default=False):
     AWS_QUERYSTRING_AUTH = True
     AWS_S3_FILE_OVERWRITE = False
 
+# Header carrying the real client IP, set (and overwritten) by the gateway and
+# forwarded by the BFFs. Empty = ignore it and key throttles / audit IPs on
+# REMOTE_ADDR. Only believed when REMOTE_ADDR is a loopback/private address.
+# See apps.common.client_ip.
+CLIENT_IP_HEADER = env("CLIENT_IP_HEADER", default="").strip()
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework_simplejwt.authentication.JWTAuthentication",),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
@@ -302,15 +308,18 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "apps.common.pagination.StandardResultsSetPagination",
     "PAGE_SIZE": 20,
     "DEFAULT_THROTTLE_CLASSES": (
-        "rest_framework.throttling.AnonRateThrottle",
-        "rest_framework.throttling.UserRateThrottle",
-        "rest_framework.throttling.ScopedRateThrottle",
+        "apps.common.throttling.ClientIPAnonRateThrottle",
+        "apps.common.throttling.ClientIPUserRateThrottle",
+        "apps.common.throttling.ClientIPScopedRateThrottle",
     ),
     "DEFAULT_THROTTLE_RATES": {
         "anon": env("THROTTLE_ANON", default="60/hour"),
         "user": env("THROTTLE_USER", default="2000/day"),
         "register": env("THROTTLE_REGISTER", default="10/hour"),
         "login": env("THROTTLE_LOGIN", default="10/minute"),
+        # Every session refresh goes through this; it must not share the
+        # 60/hour anonymous bucket.
+        "token_refresh": env("THROTTLE_TOKEN_REFRESH", default="120/minute"),
         "password_reset": env("THROTTLE_PASSWORD_RESET", default="5/hour"),
         "email_otp_verify": env("THROTTLE_EMAIL_OTP_VERIFY", default="20/hour"),
         "email_otp_resend": env("THROTTLE_EMAIL_OTP_RESEND", default="5/hour"),
@@ -479,6 +488,18 @@ CELERY_BEAT_SCHEDULE = {
         "task": "ai_integration.reconcile_stuck_jobs",
         "schedule": env.int("AI_RECONCILE_INTERVAL_SECONDS", default=60),
     },
+    # A submitted job whose result webhook never arrives would otherwise hold
+    # its reserved credits forever (reconcile_stuck_jobs only covers dispatch).
+    "ai-integration-sweep-stale-jobs": {
+        "task": "ai_integration.sweep_stale_jobs",
+        "schedule": env.int("AI_STALE_SWEEP_INTERVAL_SECONDS", default=300),
+    },
+    # SimpleJWT's blacklist tables grow with every login/refresh; expired rows
+    # are useless (an expired token is rejected before the blacklist is read).
+    "users-flush-expired-tokens": {
+        "task": "users.flush_expired_tokens",
+        "schedule": env.int("TOKEN_FLUSH_INTERVAL_SECONDS", default=86400),
+    },
 }
 
 AI_SERVICE_ENABLED = env("AI_SERVICE_ENABLED")
@@ -493,6 +514,17 @@ AI_SERVICE_ALLOW_INSECURE_HTTP = env("AI_SERVICE_ALLOW_INSECURE_HTTP")
 AI_DISPATCH_LOCK_TIMEOUT_SECONDS = env.int("AI_DISPATCH_LOCK_TIMEOUT_SECONDS", default=120)
 AI_DISPATCH_MAX_ATTEMPTS = env.int("AI_DISPATCH_MAX_ATTEMPTS", default=8)
 AI_DISPATCH_RETRY_BASE_SECONDS = env.int("AI_DISPATCH_RETRY_BASE_SECONDS", default=30)
+# Stale-job sweep (ai_integration.sweep_stale_jobs). A job in
+# submitted/processing/validating with no progress for AI_JOB_STALE_AFTER_MINUTES
+# is polled on the AI service and settled from its answer; that poll is
+# harmless for a legitimately long job. A job is only abandoned (failed and its
+# credits refunded) when the AI service does not know it or stays unreachable
+# once it is AI_JOB_ABANDON_AFTER_MINUTES old. The ceiling must exceed the
+# longest legitimate run: Baraq_AI hard-kills audio tasks at 10800s (3h), so
+# the default is 4h. Never set it below that without lowering max_audio_seconds.
+AI_JOB_STALE_AFTER_MINUTES = env.int("AI_JOB_STALE_AFTER_MINUTES", default=30)
+AI_JOB_ABANDON_AFTER_MINUTES = env.int("AI_JOB_ABANDON_AFTER_MINUTES", default=240)
+AI_STALE_SWEEP_BATCH_SIZE = env.int("AI_STALE_SWEEP_BATCH_SIZE", default=100)
 AI_DATASET_CONSENT_VERSION = env("AI_DATASET_CONSENT_VERSION")
 PAYMENTS_ENABLED = env("PAYMENTS_ENABLED")
 BARAQ_SERVICE_ID = env("BARAQ_SERVICE_ID", default="baraq-django")

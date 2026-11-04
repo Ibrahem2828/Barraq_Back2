@@ -70,10 +70,20 @@
 | رفع الملفات | `STUDENT_SOURCE_MAX_UPLOAD_MB`, `MEDIA_ROOT`, `MEDIA_URL` |
 | S3 اختياري | `USE_S3_STORAGE`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_ENDPOINT_URL`, `AWS_S3_REGION_NAME` — مفاتيح AWS سرية. |
 | البريد | `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`, `FRONTEND_PASSWORD_RESET_URL`, `PASSWORD_RESET_TIMEOUT` — كلمة المرور سرية. |
-| JWT/throttling | `ACCESS_TOKEN_LIFETIME_MINUTES`, `REFRESH_TOKEN_LIFETIME_DAYS`, `THROTTLE_ANON`, `THROTTLE_USER`, `THROTTLE_REGISTER`, `THROTTLE_LOGIN`, `THROTTLE_PASSWORD_RESET`, `THROTTLE_UPLOADS`, `THROTTLE_AI` |
+| JWT/throttling | `ACCESS_TOKEN_LIFETIME_MINUTES`, `REFRESH_TOKEN_LIFETIME_DAYS`, `THROTTLE_ANON`, `THROTTLE_USER`, `THROTTLE_REGISTER`, `THROTTLE_LOGIN`, `THROTTLE_TOKEN_REFRESH`, `CLIENT_IP_HEADER`, `THROTTLE_PASSWORD_RESET`, `THROTTLE_UPLOADS`, `THROTTLE_AI` |
 | التشغيل | `PORT`, `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT`, `GUNICORN_GRACEFUL_TIMEOUT`, `GUNICORN_KEEPALIVE`, `GUNICORN_MAX_REQUESTS`, `GUNICORN_MAX_REQUESTS_JITTER` |
 | entrypoint | `DJANGO_WAIT_FOR_DATABASE`, `DJANGO_RUN_MIGRATIONS`, `DJANGO_COLLECTSTATIC` |
 | المراقبة | `LOG_LEVEL`, `APP_LOG_LEVEL`, `SENTRY_DSN`, `SENTRY_TRACES_SAMPLE_RATE` — DSN يعامل كقيمة حساسة. |
+
+## عنوان IP الحقيقي للعميل (`CLIENT_IP_HEADER`)
+
+خلف البوابة (Caddy) وواجهات BFF الداخلية يصل كل الطلبات إلى Django من عنوان حاوية واحد، فيتشارك كل المستخدمين نفس دلو الـ throttling. لحل ذلك:
+
+- `CLIENT_IP_HEADER` (افتراضياً فارغ = السلوك السابق دون تغيير). اضبطه على `X-Baraq-Client-IP`.
+- Caddy يضبط الترويسة ويستبدل أي قيمة يرسلها العميل: `header_up X-Baraq-Client-IP {client_ip}`، وواجهات BFF يجب أن تمرّرها كما هي إلى `http://backend:8000`.
+- لا يُصدَّق الـ header إلا إذا كان `REMOTE_ADDR` عنواناً محلياً/خاصاً (loopback أو شبكة docker الداخلية) وكانت القيمة عنوان IP صالحاً؛ وإلا يُستخدم `REMOTE_ADDR`. لا يُقرأ `X-Forwarded-For` أبداً.
+- يُطبَّق على كل الـ throttles (`apps.common.throttling`) وعلى عنوان IP في سجل تدقيق لوحة الإدارة.
+- `THROTTLE_TOKEN_REFRESH` (افتراضي `120/minute`): نطاق مستقل لـ `/auth/refresh/` و`/auth/verify/`، لا يشارك دلو `anon` (60/ساعة).
 
 ## التحقق
 

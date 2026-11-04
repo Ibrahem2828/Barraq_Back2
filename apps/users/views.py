@@ -4,17 +4,19 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, extend_schema_view, inline_serializer
 from rest_framework import generics, permissions, serializers, status
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView, TokenVerifyView
+
+from apps.common.throttling import ClientIPScopedRateThrottle
 
 from .exceptions import RegistrationDeliveryUnavailable, RegistrationValidationError
 from .serializers import (
@@ -36,6 +38,7 @@ from .services import (
     issue_email_otp,
     resend_cooldown_remaining_seconds,
     resend_pending_registration,
+    revoke_user_sessions,
     start_pending_registration,
     verify_email_otp,
     verify_pending_registration,
@@ -85,6 +88,9 @@ def _enqueue_otp(email: str, code: str | None) -> None:
 class RegisterView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
+    # Scoped throttle only: without this the view also inherits the global
+    # 60/hour anonymous bucket, which every user behind one BFF would share.
+    throttle_classes = [ClientIPScopedRateThrottle]
     throttle_scope = "register"
 
     def post(self, request):
@@ -105,12 +111,28 @@ class RegisterView(APIView):
 
 @extend_schema(tags=["Auth"])
 class LoginView(TokenObtainPairView):
+    throttle_classes = [ClientIPScopedRateThrottle]
     throttle_scope = "login"
     serializer_class = CustomTokenObtainPairSerializer
     # simplejwt's TokenViewBase stub types both of these as the empty tuple
     # `()`; overriding them to open up login itself is the standard pattern.
     permission_classes = [permissions.AllowAny]  # type: ignore[assignment]
     authentication_classes: list = []  # type: ignore[assignment]
+
+
+@extend_schema(tags=["Auth"])
+class ThrottledTokenRefreshView(TokenRefreshView):
+    # Not a docstring: drf-spectacular would publish it as the endpoint
+    # description. Every session refresh lands here, so it gets its own
+    # generous bucket instead of the global anonymous 60/hour one.
+    throttle_classes = [ClientIPScopedRateThrottle]
+    throttle_scope = "token_refresh"
+
+
+@extend_schema(tags=["Auth"])
+class ThrottledTokenVerifyView(TokenVerifyView):
+    throttle_classes = [ClientIPScopedRateThrottle]
+    throttle_scope = "token_refresh"
 
 
 @extend_schema_view(
@@ -162,8 +184,14 @@ class ChangePasswordView(APIView):
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
-        request.user.set_password(serializer.validated_data["new_password"])
-        request.user.save(update_fields=["password", "updated_at"])
+        with transaction.atomic():
+            request.user.set_password(serializer.validated_data["new_password"])
+            request.user.save(update_fields=["password", "updated_at"])
+            # Sign out every other session. A client may send its own refresh
+            # token (optional) to stay signed in on this device; without it
+            # every refresh token is revoked and this device re-authenticates
+            # once its short-lived access token expires.
+            revoke_user_sessions(request.user, keep_refresh=serializer.validated_data.get("refresh"))
         return Response({"message": "Password changed successfully."})
 
 
@@ -171,7 +199,7 @@ class ChangePasswordView(APIView):
 class PasswordResetRequestView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ClientIPScopedRateThrottle]
     throttle_scope = "password_reset"
 
     def post(self, request):
@@ -196,7 +224,7 @@ class PasswordResetRequestView(APIView):
 class VerifyEmailOTPView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ClientIPScopedRateThrottle]
     throttle_scope = "email_otp_verify"
 
     def post(self, request):
@@ -245,7 +273,7 @@ class VerifyEmailOTPView(APIView):
 class ResendEmailOTPView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ClientIPScopedRateThrottle]
     throttle_scope = "email_otp_resend"
 
     def post(self, request):
@@ -302,7 +330,7 @@ class ResendEmailOTPView(APIView):
 class PasswordResetConfirmView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ClientIPScopedRateThrottle]
     throttle_scope = "password_reset"
 
     def post(self, request):
@@ -321,6 +349,10 @@ class PasswordResetConfirmView(APIView):
             validate_password(serializer.validated_data["new_password"], user)
         except DjangoValidationError as exc:
             return Response({"new_password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
-        user.set_password(serializer.validated_data["new_password"])
-        user.save(update_fields=["password", "updated_at"])
+        with transaction.atomic():
+            user.set_password(serializer.validated_data["new_password"])
+            user.save(update_fields=["password", "updated_at"])
+            # A reset implies the old credential may be compromised: revoke
+            # every outstanding refresh token for this user.
+            revoke_user_sessions(user)
         return Response({"message": "Password reset successfully."})

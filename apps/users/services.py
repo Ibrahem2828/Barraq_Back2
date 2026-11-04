@@ -148,10 +148,22 @@ def _create_pending_registration(*, email: str, full_name: str, phone_number: st
 def start_pending_registration(*, email: str, full_name: str, password: str, phone_number: str = '') -> PendingOtpDispatch:
     """Start or safely continue a registration without creating a ``User``.
 
-    A live pending registration is immutable through duplicate register posts:
-    they may request a replacement OTP after the cooldown but cannot overwrite
-    the password or profile data that the email owner is about to verify. An
-    expired OTP starts a fresh pending attempt using the newly validated form.
+    The newest submission always wins: a repeated register for a pending email
+    replaces the stored password hash and profile data. Keeping the first
+    submission instead let anyone who pre-registered a victim's email dictate
+    the password of the account the victim later verified. Because the
+    code only proves ownership of the mailbox, any credential change must also
+    invalidate the code issued for the previous credentials:
+
+    * after the resend cooldown (or once the code expired) the data is
+      overwritten and a fresh code replaces the old one, subject to the
+      per-email hourly send budget (an exhausted budget rolls the overwrite
+      back);
+    * inside the cooldown no email is sent, so a submission with the SAME
+      password (a double-submit/retry) changes nothing, while a submission
+      with a DIFFERENT password overwrites the data and silently kills the
+      in-flight code -- the caller must wait out ``resend_after_seconds`` and
+      resend. The response shape is identical either way.
     """
 
     normalized_email = normalize_email(email)
@@ -196,12 +208,26 @@ def start_pending_registration(*, email: str, full_name: str, password: str, pho
 
         cooldown = pending_resend_cooldown_remaining_seconds(pending, now=now)
         if cooldown:
+            if not check_password(password, pending.password_hash):
+                pending.full_name = full_name
+                pending.phone_number = phone_number
+                pending.password_hash = make_password(password)
+                # Nobody knows this replacement code: the previously mailed
+                # one must not verify credentials it was not issued for.
+                pending.otp_hash = make_password(_new_code())
+                pending.save(
+                    update_fields=['full_name', 'phone_number', 'password_hash', 'otp_hash', 'updated_at']
+                )
             return PendingOtpDispatch(
                 normalized_email=pending.normalized_email,
                 code=None,
                 expires_in_seconds=_seconds_until(pending.otp_expires_at, now),
                 resend_after_seconds=cooldown,
             )
+        pending.full_name = full_name
+        pending.phone_number = phone_number
+        pending.password_hash = make_password(password)
+        pending.save(update_fields=['full_name', 'phone_number', 'password_hash', 'updated_at'])
         return _issue_pending_otp(pending, now=now)
 
 
@@ -378,10 +404,39 @@ def delete_user_account(user: User) -> None:
 
 
 def _revoke_all_tokens(user: User) -> None:
+    revoke_user_sessions(user)
+
+
+def revoke_user_sessions(user: User, *, keep_refresh: str | None = None) -> int:
+    """Blacklist every outstanding refresh token of ``user``.
+
+    Used when credentials change (password reset / change) so a stolen refresh
+    token cannot outlive the old password. ``keep_refresh`` optionally names
+    the caller's own refresh token, which stays valid so the device that just
+    changed the password keeps its session. It is honoured only when it is a
+    valid, non-blacklisted token that belongs to ``user``; anything else is
+    ignored (fail closed: everything is revoked). Access tokens are stateless
+    and expire on their own (``ACCESS_TOKEN_LIFETIME_MINUTES``).
+    """
+
+    from rest_framework_simplejwt.exceptions import TokenError
     from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+    from rest_framework_simplejwt.tokens import RefreshToken
+
+    keep_jti: str | None = None
+    if keep_refresh:
+        try:
+            parsed = RefreshToken(keep_refresh)  # type: ignore[arg-type]  # simplejwt stub types the raw token as Token
+            if str(parsed.get('user_id')) == str(user.pk):
+                keep_jti = str(parsed['jti'])
+        except TokenError:
+            keep_jti = None
 
     outstanding = OutstandingToken.objects.filter(user_id=user.pk)
-    BlacklistedToken.objects.bulk_create(
+    if keep_jti:
+        outstanding = outstanding.exclude(jti=keep_jti)
+    revoked = BlacklistedToken.objects.bulk_create(
         (BlacklistedToken(token=token) for token in outstanding),
         ignore_conflicts=True,
     )
+    return len(revoked)

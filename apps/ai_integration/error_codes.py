@@ -64,6 +64,9 @@ class ErrorCode(models.TextChoices):
         "worker_interrupted_execution_uncertain",
         "Worker interrupted after processing began",
     )
+    # Django-side only: the AI service never produced a result (or a webhook)
+    # for a submitted job, so the stale-job sweep gave up and released credits.
+    JOB_ABANDONED = "job_abandoned", "Job abandoned without a result"
 
     @classmethod
     def values_set(cls) -> frozenset[str]:
@@ -119,6 +122,7 @@ _PUBLIC_ERROR_MESSAGES: dict[str, str] = {
     ErrorCode.INVALID_SOURCE_REFERENCE: "The result could not be verified against your sources. Please try again.",
     ErrorCode.UNSUPPORTED_TOPIC_REFERENCE: "The result could not be verified against your data. Please try again.",
     ErrorCode.WORKER_INTERRUPTED: "The job stopped safely after a worker interruption.",
+    ErrorCode.JOB_ABANDONED: "The AI request did not finish and was stopped. No usage was charged; please try again.",
 }
 
 _RETRYABLE_CODES: frozenset[str] = frozenset(
@@ -132,6 +136,7 @@ _RETRYABLE_CODES: frozenset[str] = frozenset(
         ErrorCode.PROVIDER_RATE_LIMITED,
         ErrorCode.PROVIDER_UNAVAILABLE,
         ErrorCode.ALL_PROVIDERS_FAILED,
+        ErrorCode.JOB_ABANDONED,
         # A new generation is likely to pass: the check rejects one output.
         ErrorCode.UNSUPPORTED_CLAIM,
         ErrorCode.UNVERIFIABLE_CLAIM,

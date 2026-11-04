@@ -52,3 +52,18 @@ def cleanup_expired_pending_registrations_task():
     deleted = cleanup_expired_pending_registrations()
     logger.info('expired_pending_registrations_cleaned', extra={'deleted_count': deleted})
     return deleted
+
+
+@shared_task(name="users.flush_expired_tokens")
+def flush_expired_tokens():
+    """Prune expired SimpleJWT outstanding/blacklisted tokens (daily, Beat).
+
+    Wraps the ``flushexpiredtokens`` management command so the blacklist tables
+    do not grow without bound. Expired tokens are rejected on expiry alone, so
+    deleting them never un-revokes a session.
+    """
+
+    from django.core.management import call_command
+
+    call_command("flushexpiredtokens")
+    logger.info("expired_jwt_tokens_flushed")

@@ -1,9 +1,14 @@
+from unittest import mock
+
 from django.contrib.auth import get_user_model
-from django.test import override_settings
+from django.db import connection
+from django.db.models import QuerySet
+from django.db.transaction import TransactionManagementError
+from django.test import TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.test import APITestCase
+from rest_framework.test import APIClient, APITestCase
 
 from apps.admin_dashboard.services import assign_roles_to_user, seed_default_rbac
 from apps.organizations.models import ClassMembership, Classroom, Organization, OrganizationMembership
@@ -17,6 +22,7 @@ from .models import (
     ClassQuizChoice,
     ClassQuizQuestion,
 )
+from .services import start_class_quiz_attempt
 
 User = get_user_model()
 
@@ -269,3 +275,51 @@ class ClassWorkTests(APITestCase):
             {'question': mcq.pk, 'selected_choice': mcq.choices.first().pk}, format='json',
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class StartClassQuizAttemptTransactionTests(TransactionTestCase):
+    """select_for_update() raises TransactionManagementError on PostgreSQL when
+    it runs outside a transaction (ATOMIC_REQUESTS is off). SQLite treats it as
+    a no-op and TestCase wraps every test in a transaction, so both hide the
+    bug; TransactionTestCase + an in-flight assertion does not."""
+
+    def setUp(self):
+        owner = User.objects.create_user(email='cw-tx-owner@example.com', password='StrongPass123', full_name='Owner')
+        organization = Organization.objects.create(name='Tx School', created_by=owner)
+        self.classroom = Classroom.objects.create(organization=organization, name='Tx-A')
+        self.student = User.objects.create_user(email='cw-tx-student@example.com', password='StrongPass123', full_name='S')
+        OrganizationMembership.objects.create(
+            organization=organization, user=self.student, member_type='student', status='active'
+        )
+        ClassMembership.objects.create(classroom=self.classroom, user=self.student, status='active')
+        self.quiz = ClassQuiz.objects.create(classroom=self.classroom, title='Tx quiz', status=ClassQuiz.Status.PUBLISHED)
+        ClassQuizQuestion.objects.create(class_quiz=self.quiz, question_type='written', text='Why?', points=3, order=1)
+
+    def test_attempt_lookup_runs_inside_a_transaction(self):
+        real = QuerySet.select_for_update
+        seen = []
+
+        def guarded(queryset, *args, **kwargs):
+            seen.append(connection.in_atomic_block)
+            if not connection.in_atomic_block:
+                raise TransactionManagementError('select_for_update cannot be used outside of a transaction.')
+            return real(queryset, *args, **kwargs)
+
+        self.assertFalse(connection.in_atomic_block)
+        with mock.patch.object(QuerySet, 'select_for_update', autospec=True, side_effect=guarded):
+            first = start_class_quiz_attempt(self.student, self.quiz)
+            second = start_class_quiz_attempt(self.student, self.quiz)
+
+        self.assertEqual(seen, [True, True])
+        self.assertEqual(first.pk, second.pk)
+        self.assertEqual(ClassQuizAttempt.objects.filter(student=self.student, class_quiz=self.quiz).count(), 1)
+        self.assertEqual(first.status, ClassQuizAttempt.Status.IN_PROGRESS)
+
+    def test_start_endpoint_returns_existing_in_progress_attempt(self):
+        client = APIClient()
+        client.force_authenticate(user=self.student)
+        first = client.post(reverse('class-quiz-start', args=[self.quiz.pk]), {}, format='json')
+        second = client.post(reverse('class-quiz-start', args=[self.quiz.pk]), {}, format='json')
+        self.assertEqual(first.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(second.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(first.data['id'], second.data['id'])

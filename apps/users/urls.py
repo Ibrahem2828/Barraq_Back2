@@ -1,5 +1,4 @@
 from django.urls import path
-from rest_framework_simplejwt.views import TokenRefreshView, TokenVerifyView
 
 from .views import (
     AuthRootView,
@@ -10,6 +9,8 @@ from .views import (
     PasswordResetRequestView,
     RegisterView,
     ResendEmailOTPView,
+    ThrottledTokenRefreshView,
+    ThrottledTokenVerifyView,
     UserMeView,
     VerifyEmailOTPView,
 )
@@ -18,8 +19,8 @@ urlpatterns = [
     path('auth/', AuthRootView.as_view(), name='auth-root'),
     path('auth/register/', RegisterView.as_view(), name='register'),
     path('auth/login/', LoginView.as_view(), name='login'),
-    path('auth/refresh/', TokenRefreshView.as_view(), name='token-refresh'),
-    path('auth/verify/', TokenVerifyView.as_view(), name='token-verify'),
+    path('auth/refresh/', ThrottledTokenRefreshView.as_view(), name='token-refresh'),
+    path('auth/verify/', ThrottledTokenVerifyView.as_view(), name='token-verify'),
     # Distinct name/path from `auth/verify/` above (SimpleJWT's unrelated
     # token-verify endpoint) -- this is the registration email-OTP check.
     path('auth/verify-email/', VerifyEmailOTPView.as_view(), name='verify-email'),

@@ -1,15 +1,25 @@
+import logging
 from datetime import timedelta
 
 from celery import shared_task
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from .client import AIServiceClient, AIServiceError
 from .error_codes import ErrorCode
 from .models import AIFeedback, AIJob, AIJobDispatchOutbox
-from .services import TERMINAL_JOB_STATUSES, fail_job, forward_feedback, submit_job_to_service
+from .services import (
+    TERMINAL_JOB_STATUSES,
+    apply_remote_job_state,
+    fail_job,
+    forward_feedback,
+    submit_job_to_service,
+)
+
+logger = logging.getLogger(__name__)
 
 
 def _next_retry_delay(attempt_count):
@@ -117,6 +127,109 @@ def reconcile_stuck_ai_jobs():
         dispatch_ai_job.delay(outbox.job_id)
         redispatched += 1
     return {"redispatched": redispatched, "gave_up": gave_up}
+
+
+#: Statuses a submitted job can sit in while waiting for the AI service.
+#: created/queued belong to the dispatch outbox sweep above; output_ready and
+#: materializing only ever exist inside complete_job's own transaction.
+_AWAITING_RESULT_STATUSES = (AIJob.Status.SUBMITTED, AIJob.Status.PROCESSING, AIJob.Status.VALIDATING)
+
+
+def _abandon(job, reason):
+    logger.warning("Abandoning stale AI job %s (%s).", job.public_id, reason)
+    return fail_job(
+        job,
+        AIServiceError(
+            "AI job abandoned without a result.",
+            code=ErrorCode.JOB_ABANDONED,
+            retryable=True,
+        ),
+    )
+
+
+def _sweep_one_stale_job(job, *, now, abandon_cutoff):
+    """Settle one stale job. Returns the outcome label for the run summary."""
+
+    # Age is measured from submission, not from the last poll or progress
+    # update, so a job never gives up before it is old enough.
+    old_enough_to_abandon = (job.submitted_at or job.created_at) <= abandon_cutoff
+    if not job.external_job_id:
+        # Marked submitted without an AI-service id: nothing to poll or wait for.
+        if old_enough_to_abandon:
+            _abandon(job, "no external job id")
+            return "abandoned"
+        return "waiting"
+    client = AIServiceClient()
+    try:
+        data = client.get_job(job.external_job_id, user_id=job.user_id).data
+    except AIServiceError as exc:
+        if exc.status_code == 404:
+            # The service does not know this job: no result can ever arrive.
+            # A 404 is only believed when the service itself answers its
+            # health check, so a misrouted/mis-proxied path cannot refund and
+            # fail every in-flight job at once.
+            try:
+                client.health()
+            except AIServiceError:
+                exc = AIServiceError("AI service health check failed.", code="ai_service_unavailable", retryable=True)
+            else:
+                _abandon(job, "unknown to the AI service")
+                return "abandoned"
+        if old_enough_to_abandon:
+            _abandon(job, f"AI service unreachable ({exc.code})")
+            return "abandoned"
+        return "unreachable"
+
+    job = apply_remote_job_state(job, data)
+    if job.status in TERMINAL_JOB_STATUSES:
+        return job.status
+    remote_status = str(data.get("status") or "").lower() if isinstance(data, dict) else ""
+    if old_enough_to_abandon and remote_status in {"completed", ""}:
+        # "completed" without a usable result, or no status at all: the remote
+        # side finished (or lost) the job but will never deliver anything we
+        # can apply. A genuinely running job reports a stage and is left alone.
+        _abandon(job, f"remote status {remote_status or 'missing'} without a result")
+        return "abandoned"
+    # Still alive remotely. Record the check so the job is next looked at only
+    # after another AI_JOB_STALE_AFTER_MINUTES instead of on every sweep.
+    AIJob.objects.filter(pk=job.pk).exclude(status__in=TERMINAL_JOB_STATUSES).update(last_synced_at=now)
+    return "still_running"
+
+
+@shared_task(name="ai_integration.sweep_stale_jobs")
+def sweep_stale_ai_jobs():
+    """Beat-driven recovery for a job whose result webhook never arrives.
+
+    Without it a job stuck in submitted/processing/validating held its
+    reserved credits forever. For each non-terminal job with no progress for
+    ``AI_JOB_STALE_AFTER_MINUTES`` the AI service is asked for the job's real
+    state and the answer goes through the normal completion / failure /
+    cancellation functions (refunds are idempotent and row-locked there). A
+    job is abandoned -- failed with ``job_abandoned`` and refunded -- only if
+    the AI service does not know it, or has been unreachable until the job is
+    ``AI_JOB_ABANDON_AFTER_MINUTES`` old. A job the AI service still reports
+    as running is never abandoned. Terminal jobs are never selected.
+    """
+
+    now = timezone.now()
+    stale_after = timedelta(minutes=settings.AI_JOB_STALE_AFTER_MINUTES)
+    # Abandoning earlier than the stale threshold would be self-contradictory.
+    abandon_after = max(timedelta(minutes=settings.AI_JOB_ABANDON_AFTER_MINUTES), stale_after)
+    candidates = (
+        AIJob.objects.filter(status__in=_AWAITING_RESULT_STATUSES)
+        .annotate(last_activity=Coalesce("last_synced_at", "submitted_at", "created_at"))
+        .filter(last_activity__lte=now - stale_after)
+        .order_by("last_activity")[: settings.AI_STALE_SWEEP_BATCH_SIZE]
+    )
+    summary: dict[str, int] = {}
+    for job in candidates:
+        try:
+            outcome = _sweep_one_stale_job(job, now=now, abandon_cutoff=now - abandon_after)
+        except Exception:  # noqa: BLE001 -- one bad job must not stop the sweep of the others
+            logger.exception("Stale AI job sweep failed for job %s", job.public_id)
+            outcome = "error"
+        summary[outcome] = summary.get(outcome, 0) + 1
+    return summary
 
 
 @shared_task(bind=True, max_retries=3, retry_backoff=True, retry_jitter=True, name="ai_integration.forward_feedback")
