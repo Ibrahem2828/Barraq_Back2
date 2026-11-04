@@ -6,11 +6,12 @@ import logging
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
-from django.db import InterfaceError, OperationalError, transaction
+from django.conf import settings
+from django.db import IntegrityError, InterfaceError, OperationalError, transaction
 from django.db.models import Avg, Count
 from django.http import Http404
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, ValidationError
 
 from apps.quizzes.models import AttemptStatusChoices, QuizAttempt
 from apps.sources.capabilities import PROJECT_REQUIRED_MESSAGE, SUBJECT_REQUIRED_MESSAGES
@@ -142,6 +143,25 @@ class AIRequestError(ValidationError):
         self.code = code
         self.retryable = False
         super().__init__(detail)
+
+
+class AIUpstreamUnavailable(APIException):
+    """The AI service failed while answering a user-facing request.
+
+    The browser is not a client of the AI service, so its HTTP status must
+    never be echoed back: an upstream 401/404 would read as "your session
+    expired" or "this job does not exist". Transient failures map to 503,
+    everything else to 502, both through the standard error envelope with the
+    stable ``domain_code`` the AI error-code table already defines.
+    """
+
+    default_detail = "The AI service could not complete this request."
+
+    def __init__(self, exc):
+        transient = bool(getattr(exc, "retryable", False)) or getattr(exc, "status_code", None) is None
+        self.status_code = 503 if transient else 502
+        self.domain_code = str(getattr(exc, "code", "") or "ai_service_error")
+        super().__init__(self.default_detail)
 
 
 def _resolve_sources(*, source=None, collection=None):
@@ -684,6 +704,47 @@ def validate_selected_sources(user, sources, *, project=None):
     return sources
 
 
+def assert_sources_in_job_project(sources, project, *, job_label="AI job"):
+    """Every source a job operates on must live in the job's own project.
+
+    Cross-project mixing used to be possible through a collection that was
+    re-pointed at another project while keeping its sources, or through a
+    legacy collection/source pair whose projects diverged. Each source is
+    checked, not just the first.
+
+    Sources with no project (legacy rows) are accepted unless
+    ``settings.AI_REQUIRE_PROJECT_SCOPED_SOURCES`` is True; run the
+    ``backfill_project_scoping`` management command first to give them one.
+    A warning with ids only (never titles or content) is logged whenever such
+    a source is used, so the remaining population can be measured.
+    """
+    if project is None:
+        return
+    require_scoped = getattr(settings, "AI_REQUIRE_PROJECT_SCOPED_SOURCES", False)
+    orphans = []
+    for item in sources:
+        if item.project_id is None:
+            orphans.append(item.id)
+        elif item.project_id != project.id:
+            raise AIRequestError(
+                {"source": "A selected source belongs to a different project than this request."},
+                code="source_project_mismatch",
+            )
+    if orphans:
+        if require_scoped:
+            raise AIRequestError(
+                {"source": "A selected source is not assigned to any project. Move it into a project first."},
+                code="source_project_required",
+            )
+        logger.warning(
+            "NULL-project source(s) used in %s: user_id=%s project_id=%s source_ids=%s",
+            job_label,
+            getattr(project, "owner_id", None),
+            project.id,
+            orphans,
+        )
+
+
 def validate_job_ownership(user, source=None, collection=None, subject=None, project=None):
     if project is None:
         # Blueprint 01_BACKEND.md §3.1/§3.3: no AI job may be created without
@@ -693,6 +754,14 @@ def validate_job_ownership(user, source=None, collection=None, subject=None, pro
         raise ValidationError({"project": PROJECT_REQUIRED_MESSAGE})
     if project.owner_id != user.id:
         raise ValidationError({"project": "You do not own this project."})
+    if project.is_deleted or project.status != project.Status.ACTIVE:
+        # The serializer already filters an explicitly named project, but a
+        # project inherited from the source/collection (or any other caller)
+        # would otherwise slip an AI job into an archived or deleted project.
+        raise AIRequestError(
+            {"project": "This project is archived or deleted and cannot accept new AI requests."},
+            code="project_not_active",
+        )
     if source and source.user_id != user.id:
         raise ValidationError({"source": "You do not own this source."})
     if collection and collection.user_id != user.id:
@@ -758,6 +827,7 @@ def create_ai_job(*, user, task_type, project=None, source=None, collection=None
     scope_sources = list(sources) if sources else _resolve_sources(
         source=source, collection=collection
     )
+    assert_sources_in_job_project(scope_sources, project)
     input_payload = {
         **input_payload,
         "source_versions": {
@@ -782,19 +852,32 @@ def create_ai_job(*, user, task_type, project=None, source=None, collection=None
             force = True
     if force:
         key = hashlib.sha256(f"{key}:{timezone.now().isoformat()}".encode()).hexdigest()
-    job = AIJob.objects.create(
-        user=user,
-        project=project,
-        character=character,
-        task_type=task_type,
-        source=source,
-        collection=collection,
-        subject=subject or getattr(source, "subject", None) or getattr(collection, "subject", None),
-        idempotency_key=key,
-        input_payload=input_payload,
-        parameters=parameters,
-        status=AIJob.Status.QUEUED,
-    )
+    try:
+        # Savepoint, so losing the race below leaves the outer transaction usable.
+        with transaction.atomic():
+            job = AIJob.objects.create(
+                user=user,
+                project=project,
+                character=character,
+                task_type=task_type,
+                source=source,
+                collection=collection,
+                subject=subject or getattr(source, "subject", None) or getattr(collection, "subject", None),
+                idempotency_key=key,
+                input_payload=input_payload,
+                parameters=parameters,
+                status=AIJob.Status.QUEUED,
+            )
+    except IntegrityError:
+        # Two identical requests raced past the `existing` check above and the
+        # loser hit `unique_ai_job_idempotency_per_user`. That is exactly the
+        # duplicate case the check handles for the non-racing request, so
+        # answer it the same way (the existing job, created=False) instead of
+        # surfacing a 500. Anything else is a genuine integrity error.
+        winner = AIJob.objects.filter(user=user, idempotency_key=key).first()
+        if winner is None:
+            raise
+        return winner, False
     reserve_character_request(user, character, job=job, idempotency_key=key)
     job.credits_reserved = True
     job.save(update_fields=["credits_reserved", "updated_at"])

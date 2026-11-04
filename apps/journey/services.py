@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
@@ -25,8 +25,13 @@ def progress_for(user, subject):
 
 def _award_gems(user, subject, amount):
     progress = progress_for(user, subject)
-    progress.gem_fragments_total += amount
-    progress.save(update_fields=['gem_fragments_total', 'updated_at'])
+    # One atomic UPDATE ... SET total = total + n. The previous read-modify-write
+    # (read the in-memory total, add, save) lost a gem award whenever two
+    # requests -- two stations, or a station and a challenge -- interleaved.
+    StudentJourneyProgress.objects.filter(pk=progress.pk).update(
+        gem_fragments_total=F('gem_fragments_total') + amount, updated_at=timezone.now()
+    )
+    progress.refresh_from_db(fields=['gem_fragments_total', 'updated_at'])
     return progress
 
 

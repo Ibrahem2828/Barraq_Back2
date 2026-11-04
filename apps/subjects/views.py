@@ -2,6 +2,7 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, permissions
 
 from apps.common.pagination import StandardResultsSetPagination
+from apps.common.params import parse_int_param
 
 from .models import EducationStage, Subject, UserSubject
 from .serializers import (
@@ -50,7 +51,7 @@ class SubjectListView(generics.ListAPIView):
             education_stage__is_active=True,
         )
 
-        education_stage = self.request.query_params.get('education_stage')
+        education_stage = parse_int_param(self.request.query_params, 'education_stage')
         if education_stage:
             queryset = queryset.filter(education_stage_id=education_stage)
 

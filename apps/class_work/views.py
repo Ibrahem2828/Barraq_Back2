@@ -37,6 +37,7 @@ from .serializers import (
     ClassAssignmentWriteSerializer,
     ClassEventSerializer,
     ClassEventWriteSerializer,
+    ClassQuizAnswerAckSerializer,
     ClassQuizAnswerResultSerializer,
     ClassQuizAnswerSubmitSerializer,
     ClassQuizAttemptSerializer,
@@ -412,7 +413,7 @@ class StudentClassQuizAttemptViewSet(mixins.ListModelMixin, mixins.RetrieveModel
     def get_queryset(self):
         return ClassQuizAttempt.objects.filter(student=self.request.user).select_related('class_quiz')
 
-    @extend_schema(request=ClassQuizAnswerSubmitSerializer, responses=ClassQuizAnswerResultSerializer)
+    @extend_schema(request=ClassQuizAnswerSubmitSerializer, responses=ClassQuizAnswerAckSerializer)
     @action(detail=True, methods=['post'])
     def answer(self, request, pk=None):
         attempt = self.get_object()
@@ -426,13 +427,18 @@ class StudentClassQuizAttemptViewSet(mixins.ListModelMixin, mixins.RetrieveModel
         answer = submit_class_quiz_answer(
             attempt, question, selected_choice=selected_choice, text_answer=data.get('text_answer', '')
         )
-        return Response(ClassQuizAnswerResultSerializer(answer).data)
+        # While the attempt is open the response only acknowledges what was
+        # saved: is_correct / explanation / points would let a student read
+        # the answer key one question at a time and then change their answer
+        # (the answer is editable until submit). They are returned by
+        # `result` once the attempt is submitted. No client consumes the
+        # per-answer correctness (checked web, dashboard and mobile).
+        return Response(ClassQuizAnswerAckSerializer(answer).data)
 
     @extend_schema(responses=ClassQuizAttemptSerializer)
     @action(detail=True, methods=['post'])
     def submit(self, request, pk=None):
-        attempt = self.get_object()
-        submit_class_quiz_attempt(attempt)
+        attempt = submit_class_quiz_attempt(self.get_object())
         return Response(ClassQuizAttemptSerializer(attempt).data)
 
     @extend_schema(responses=ClassQuizAnswerResultSerializer(many=True))

@@ -16,6 +16,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from apps.common.params import parse_int_param
 from apps.users.models import User
 
 from .models import GroupGoal, GroupMembership, GroupMessage, GroupSession, GroupTask, MessageReport, StudyGroup
@@ -33,6 +34,7 @@ from .serializers import (
     SessionStatusSerializer,
     StudyGroupCreateSerializer,
     StudyGroupSerializer,
+    StudyGroupUpdateSerializer,
 )
 from .services import (
     AUTO_FLAG_REPORT_THRESHOLD,
@@ -50,7 +52,22 @@ from .services import (
 )
 
 
+def _group_id_param(request):
+    """The ``group`` id from the query string or body, validated as an integer.
+
+    A malformed value used to reach ``filter(group_id=...)`` / ``pk=...`` and
+    surface as a 500 instead of a 400.
+    """
+
+    raw = request.query_params.get('group')
+    if not raw:
+        data = request.data
+        raw = data.get('group') if hasattr(data, 'get') else None
+    return parse_int_param({'group': raw}, 'group', minimum=1)
+
+
 def _resolve_group(user, group_id):
+    group_id = parse_int_param({'group': group_id}, 'group', minimum=1)
     group = get_object_or_404(StudyGroup, pk=group_id)
     require_membership(user, group)
     return group
@@ -79,14 +96,21 @@ class StudyGroupViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewse
     def partial_update(self, request, *args, **kwargs):
         group = self.get_object()
         require_owner(request.user, group)
-        name = request.data.get('name')
-        max_members = request.data.get('max_members')
-        if name:
-            group.name = name
-        if max_members:
-            group.max_members = max_members
+        serializer = StudyGroupUpdateSerializer(data=request.data, context={'group': group})
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        if 'name' in data:
+            group.name = data['name']
+        if 'max_members' in data:
+            group.max_members = data['max_members']
         group.save(update_fields=['name', 'max_members', 'updated_at'])
         return Response(self.get_serializer(group).data)
+
+    def get_throttles(self):
+        # Invite codes are guessable at scale without a per-client limit.
+        if self.action == 'join':
+            self.throttle_scope = 'group_join'
+        return super().get_throttles()
 
     @extend_schema(request=JoinGroupSerializer, responses={200: StudyGroupSerializer})
     @action(detail=False, methods=['post'])
@@ -140,7 +164,7 @@ class _GroupScopedViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = self.model.objects.filter(group_id__in=my_group_ids(self.request.user))
-        group_id = self.request.query_params.get('group') or self.request.data.get('group')
+        group_id = _group_id_param(self.request)
         if group_id:
             queryset = queryset.filter(group_id=group_id)
         return queryset
@@ -193,7 +217,7 @@ class GroupSessionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixi
 
     def get_queryset(self):
         queryset = GroupSession.objects.filter(group_id__in=my_group_ids(self.request.user)).select_related('summary')
-        group_id = self.request.query_params.get('group') or self.request.data.get('group')
+        group_id = _group_id_param(self.request)
         if group_id:
             queryset = queryset.filter(group_id=group_id)
         return queryset
@@ -242,7 +266,7 @@ class GroupMessageViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewse
         queryset = GroupMessage.objects.filter(group_id__in=my_group_ids(self.request.user)).select_related(
             'user', 'attached_source'
         )
-        group_id = self.request.query_params.get('group') or self.request.data.get('group')
+        group_id = _group_id_param(self.request)
         if group_id:
             queryset = queryset.filter(group_id=group_id)
         return queryset

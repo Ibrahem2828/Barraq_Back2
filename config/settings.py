@@ -43,6 +43,7 @@ env = environ.Env(
     AI_SERVICE_VERIFY_SSL=(bool, True),
     AI_SERVICE_TIMEOUT_SECONDS=(int, 30),
     AI_SERVICE_ALLOW_INSECURE_HTTP=(bool, False),
+    AI_REQUIRE_PROJECT_SCOPED_SOURCES=(bool, False),
     AI_DATASET_CONSENT_VERSION=(str, "2026-07-01"),
     PAYMENTS_ENABLED=(bool, False),
     SECURE_SSL_REDIRECT=(bool, True),
@@ -299,6 +300,12 @@ if env.bool("USE_S3_STORAGE", default=False):
 # See apps.common.client_ip.
 CLIENT_IP_HEADER = env("CLIENT_IP_HEADER", default="").strip()
 
+# Readiness results are reused for this many seconds (0 disables). Off under
+# `manage.py test` so tests that stub a check see it immediately.
+HEALTH_READINESS_CACHE_SECONDS = env.float(
+    "HEALTH_READINESS_CACHE_SECONDS", default=0 if "test" in sys.argv else 5
+)
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework_simplejwt.authentication.JWTAuthentication",),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
@@ -330,6 +337,9 @@ REST_FRAMEWORK = {
         # enough for a class of learners all joining in one lesson,
         # tight enough that enumerating the code space is not viable.
         "join_attempts": env("THROTTLE_JOIN_ATTEMPTS", default="30/hour"),
+        # Study-group invite codes (8 chars, 25-char alphabet) are brute-forceable
+        # without a limit on the join action.
+        "group_join": env("THROTTLE_GROUP_JOIN", default="20/hour"),
     },
 }
 
@@ -510,6 +520,11 @@ AI_SERVICE_HEALTH_PATH = env("AI_SERVICE_HEALTH_PATH", default="/api/ai/v1/healt
 AI_SERVICE_VERIFY_SSL = env("AI_SERVICE_VERIFY_SSL")
 AI_SERVICE_TIMEOUT_SECONDS = env("AI_SERVICE_TIMEOUT_SECONDS")
 AI_SERVICE_ALLOW_INSECURE_HTTP = env("AI_SERVICE_ALLOW_INSECURE_HTTP")
+# When True, an AI job may not use a legacy source that has no project
+# (project IS NULL). Default False because live data may still contain such
+# sources; run `manage.py backfill_project_scoping` first, then enable this.
+# Either way a warning with ids only is logged whenever one is used.
+AI_REQUIRE_PROJECT_SCOPED_SOURCES = env("AI_REQUIRE_PROJECT_SCOPED_SOURCES")
 # Durable dispatch-outbox tuning (apps.ai_integration.models.AIJobDispatchOutbox).
 AI_DISPATCH_LOCK_TIMEOUT_SECONDS = env.int("AI_DISPATCH_LOCK_TIMEOUT_SECONDS", default=120)
 AI_DISPATCH_MAX_ATTEMPTS = env.int("AI_DISPATCH_MAX_ATTEMPTS", default=8)

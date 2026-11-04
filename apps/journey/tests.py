@@ -71,6 +71,22 @@ class JourneyTests(APITestCase):
         self.assertEqual(total_gems(self.alice), 10)
         self.assertEqual(StationCompletion.objects.filter(user=self.alice, station=self.s1).count(), 1)
 
+    def test_gem_award_is_an_atomic_increment_not_a_stale_read_modify_write(self):
+        from unittest import mock
+
+        from . import services
+        from .models import StudentJourneyProgress
+
+        stale = services.progress_for(self.alice, self.physics)  # in-memory total: 0
+        # A concurrent request lands between the read above and the award below.
+        StudentJourneyProgress.objects.filter(pk=stale.pk).update(gem_fragments_total=100)
+
+        with mock.patch.object(services, 'progress_for', return_value=stale):
+            complete_station(self.alice, self.s1)
+
+        self.assertEqual(StudentJourneyProgress.objects.get(pk=stale.pk).gem_fragments_total, 110)
+        self.assertEqual(total_gems(self.alice), 110)
+
     def test_journey_home_shows_locked_stations_before_any_progress(self):
         response = self.client.get(reverse('journey-home'))
         self.assertEqual(response.data['total_gems'], 0)

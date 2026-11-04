@@ -74,15 +74,17 @@ class StudyPlanListSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.IntegerField())
     def get_total_tasks(self, obj):
-        return getattr(obj, 'total_tasks', obj.tasks.count())
+        # No eager fallback argument: getattr(obj, name, obj.tasks.count()) ran
+        # the COUNT for every row even when the annotation was present.
+        if hasattr(obj, 'total_tasks'):
+            return obj.total_tasks
+        return obj.tasks.count()
 
     @extend_schema_field(serializers.IntegerField())
     def get_completed_tasks(self, obj):
-        return getattr(
-            obj,
-            'completed_tasks',
-            obj.tasks.filter(status=StudyTask.Status.COMPLETED).count(),
-        )
+        if hasattr(obj, 'completed_tasks'):
+            return obj.completed_tasks
+        return obj.tasks.filter(status=StudyTask.Status.COMPLETED).count()
 
 
 class StudyPlanDetailSerializer(StudyPlanListSerializer):
@@ -115,6 +117,7 @@ class StudyPlanCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = StudyPlan
+        extra_kwargs = {'goal': {'max_length': 5000}, 'description': {'max_length': 5000}}
         fields = (
             'project',
             'title',
@@ -162,6 +165,7 @@ class StudyPlanCreateSerializer(serializers.ModelSerializer):
 class StudyPlanUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = StudyPlan
+        extra_kwargs = {'goal': {'max_length': 5000}, 'description': {'max_length': 5000}}
         fields = (
             'title',
             'description',
@@ -189,6 +193,7 @@ class StudyPlanUpdateSerializer(serializers.ModelSerializer):
 class StudyTaskCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = StudyTask
+        extra_kwargs = {'description': {'max_length': 5000}}
         fields = (
             'id',
             'title',
@@ -225,6 +230,7 @@ class StudyTaskCreateSerializer(serializers.ModelSerializer):
 class StudyTaskUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = StudyTask
+        extra_kwargs = {'description': {'max_length': 5000}}
         fields = (
             'title',
             'description',

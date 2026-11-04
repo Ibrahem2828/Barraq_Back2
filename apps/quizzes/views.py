@@ -4,6 +4,8 @@ from rest_framework import filters, mixins, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from apps.common.params import parse_int_param, parse_uuid_param
+
 from .models import GenerationTypeChoices, Question, QuizStatusChoices
 from .permissions import CanAccessQuestionBankItem, IsQuizOwner
 from .selectors import (
@@ -50,14 +52,14 @@ class QuizViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):
-        queryset = get_user_quizzes(self.request.user)
+        queryset = get_user_quizzes(self.request.user, detail=self.action != 'list')
         params = self.request.query_params
 
-        subject = params.get('subject')
+        subject = parse_int_param(params, 'subject')
         if subject:
             queryset = queryset.filter(subject_id=subject)
 
-        project = params.get('project')
+        project = parse_uuid_param(params, 'project')
         if project:
             queryset = queryset.filter(project__public_id=project)
 
@@ -79,7 +81,10 @@ class QuizViewSet(viewsets.ModelViewSet):
 
         created_at = params.get('created_at')
         if created_at:
-            created_date = parse_date(created_at)
+            try:
+                created_date = parse_date(created_at)
+            except ValueError:  # right shape, impossible date: ignored like any malformed value
+                created_date = None
             if created_date:
                 queryset = queryset.filter(created_at__date=created_date)
 
@@ -214,7 +219,7 @@ class QuizQuestionViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = Question.objects.filter(quiz__user=self.request.user).select_related('quiz').prefetch_related('choices')
-        quiz_id = self.request.query_params.get('quiz')
+        quiz_id = parse_int_param(self.request.query_params, 'quiz')
         if quiz_id:
             queryset = queryset.filter(quiz_id=quiz_id)
         return queryset
@@ -250,10 +255,10 @@ class QuizAttemptViewSet(
     http_method_names = ['get', 'post', 'head', 'options']
 
     def get_queryset(self):
-        queryset = get_user_attempts(self.request.user)
+        queryset = get_user_attempts(self.request.user, detail=self.action != 'list')
         params = self.request.query_params
 
-        quiz = params.get('quiz')
+        quiz = parse_int_param(params, 'quiz')
         if quiz:
             queryset = queryset.filter(quiz_id=quiz)
 
@@ -261,7 +266,7 @@ class QuizAttemptViewSet(
         if status_value:
             queryset = queryset.filter(status=status_value)
 
-        subject = params.get('subject')
+        subject = parse_int_param(params, 'subject')
         if subject:
             queryset = queryset.filter(quiz__subject_id=subject)
 

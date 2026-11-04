@@ -8,6 +8,8 @@ from rest_framework import filters, mixins, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from apps.common.params import parse_date_param, parse_int_param, parse_uuid_param
+
 from .permissions import IsStudyPlanOwner
 from .selectors import (
     get_today_tasks_queryset,
@@ -74,18 +76,18 @@ class StudyPlanViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):
-        queryset = get_user_study_plan_queryset(self.request.user)
+        queryset = get_user_study_plan_queryset(self.request.user, include_tasks=self.action != 'list')
         params = self.request.query_params
 
         status_value = params.get('status')
         if status_value:
             queryset = queryset.filter(status=status_value)
 
-        subject = params.get('subject')
+        subject = parse_int_param(params, 'subject')
         if subject:
             queryset = queryset.filter(subject_id=subject)
 
-        project = params.get('project')
+        project = parse_uuid_param(params, 'project')
         if project:
             queryset = queryset.filter(project__public_id=project)
 
@@ -97,11 +99,11 @@ class StudyPlanViewSet(viewsets.ModelViewSet):
         if generation_type:
             queryset = queryset.filter(generation_type=generation_type)
 
-        start_date = params.get('start_date')
+        start_date = parse_date_param(params, 'start_date')
         if start_date:
             queryset = queryset.filter(start_date=start_date)
 
-        end_date = params.get('end_date')
+        end_date = parse_date_param(params, 'end_date')
         if end_date:
             queryset = queryset.filter(end_date=end_date)
 
@@ -274,7 +276,10 @@ class StudyPlanViewSet(viewsets.ModelViewSet):
     def week(self, request):
         start_date_param = request.query_params.get('start_date')
         if start_date_param:
-            week_start = parse_date(start_date_param)
+            try:
+                week_start = parse_date(start_date_param)
+            except ValueError:  # right shape, impossible date (2026-13-45)
+                week_start = None
             if week_start is None:
                 return Response(
                     {'detail': 'start_date must be a valid ISO date.'},

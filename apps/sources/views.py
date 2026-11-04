@@ -8,6 +8,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
 from apps.ai_integration.serializers import AIJobSerializer
+from apps.common.params import parse_int_param, parse_uuid_param
 from apps.quizzes.selectors import get_user_quiz_detail
 from apps.quizzes.serializers import QuizListSerializer
 from apps.study_plans.selectors import get_user_study_plan_queryset
@@ -75,15 +76,15 @@ class StudentSourceViewSet(viewsets.ModelViewSet):
         if status_value:
             queryset = queryset.filter(status=status_value)
 
-        subject = self.request.query_params.get('subject')
+        subject = parse_int_param(self.request.query_params, 'subject')
         if subject:
             queryset = queryset.filter(subject_id=subject)
 
-        collection = self.request.query_params.get('collection')
+        collection = parse_int_param(self.request.query_params, 'collection')
         if collection:
             queryset = queryset.filter(collection_id=collection)
 
-        project = self.request.query_params.get('project')
+        project = parse_uuid_param(self.request.query_params, 'project')
         if project:
             queryset = queryset.filter(project__public_id=project)
 
@@ -315,11 +316,11 @@ class StudentSourceCollectionViewSet(viewsets.ModelViewSet):
         if status_value:
             queryset = queryset.filter(status=status_value)
 
-        subject = self.request.query_params.get('subject')
+        subject = parse_int_param(self.request.query_params, 'subject')
         if subject:
             queryset = queryset.filter(subject_id=subject)
 
-        project = self.request.query_params.get('project')
+        project = parse_uuid_param(self.request.query_params, 'project')
         if project:
             queryset = queryset.filter(project__public_id=project)
 

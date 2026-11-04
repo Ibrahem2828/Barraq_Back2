@@ -134,6 +134,13 @@ def _calculate_quiz_max_score(quiz):
 def start_quiz_attempt(user, quiz):
     if quiz.user_id != user.id:
         raise ValidationError('You cannot start an attempt for another user quiz.')
+    # Serialize concurrent starts on the quiz row. Locking only the existing
+    # in-progress attempt (below) cannot help when none exists yet: two
+    # simultaneous first starts both saw "no attempt" and both created one.
+    locked_quiz = Quiz.objects.select_for_update().filter(pk=quiz.pk).first()
+    if locked_quiz is None:
+        raise ValidationError('Quiz not found.')
+    quiz = locked_quiz
     if quiz.status != QuizStatusChoices.PUBLISHED:
         raise ValidationError('Only published quizzes can be started.')
     if not quiz.questions.exists():
@@ -182,8 +189,19 @@ def _grade_answer(question, selected_choice=None, text_answer=''):
     return False, Decimal('0.00')
 
 
+def _lock_attempt(attempt):
+    """Re-read the attempt under a row lock so concurrent answer/submit calls
+    serialize and the second one sees the first one's status change."""
+    return QuizAttempt.objects.select_for_update(of=('self',)).select_related('quiz').get(pk=attempt.pk)
+
+
 @transaction.atomic
 def submit_answer(attempt, question, selected_choice=None, text_answer=None):
+    attempt = _lock_attempt(attempt)
+    return _save_answer(attempt, question, selected_choice=selected_choice, text_answer=text_answer)
+
+
+def _save_answer(attempt, question, selected_choice=None, text_answer=None):
     if attempt.status != AttemptStatusChoices.IN_PROGRESS:
         raise ValidationError('Answers can only be submitted for in-progress attempts.')
     if _attempt_has_expired(attempt):
@@ -254,6 +272,9 @@ def calculate_attempt_result(attempt):
 
 @transaction.atomic
 def submit_quiz_attempt(attempt, answers_data):
+    # Locked first: a double-clicked or retried submit waits here, then finds
+    # the attempt already SUBMITTED and is refused instead of grading twice.
+    attempt = _lock_attempt(attempt)
     if attempt.status == AttemptStatusChoices.SUBMITTED:
         raise ValidationError('This attempt has already been submitted.')
     if attempt.status != AttemptStatusChoices.IN_PROGRESS:
@@ -274,7 +295,7 @@ def submit_quiz_attempt(attempt, answers_data):
 
         selected_choice = answer_data.get('selected_choice')
         text_answer = answer_data.get('text_answer')
-        submit_answer(
+        _save_answer(
             attempt,
             question,
             selected_choice=selected_choice,

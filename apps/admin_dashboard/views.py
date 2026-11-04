@@ -19,6 +19,7 @@ from rest_framework.views import APIView
 
 from apps.ai_integration.models import AIFeedback, AIJob
 from apps.common.health import cache_status, database_status, storage_status
+from apps.common.params import parse_int_param, parse_uuid_param
 from apps.notifications.models import Notification
 from apps.organizations import scope as scope_policy
 from apps.organizations.models import ClassMembership, OrganizationMembership
@@ -100,20 +101,29 @@ class AdminPermissionMixin(scope_policy.TenantScopedQuerysetMixin):
         return self.permission_map.get(getattr(self, 'action', None), self.required_permission)
 
 
+def _parse_date_or_none(value):
+    # parse_date raises ValueError for a well-shaped but impossible date
+    # (2026-13-45); malformed filters are ignored, as they always were.
+    try:
+        return parse_date(value)
+    except ValueError:
+        return None
+
+
 def apply_date_filters(queryset, params, field='created_at'):
     date_value = params.get(field)
     date_from = params.get(f'{field}_from')
     date_to = params.get(f'{field}_to')
     if date_value:
-        parsed = parse_date(date_value)
+        parsed = _parse_date_or_none(date_value)
         if parsed:
             queryset = queryset.filter(**{f'{field}__date': parsed})
     if date_from:
-        parsed = parse_date(date_from)
+        parsed = _parse_date_or_none(date_from)
         if parsed:
             queryset = queryset.filter(**{f'{field}__date__gte': parsed})
     if date_to:
-        parsed = parse_date(date_to)
+        parsed = _parse_date_or_none(date_to)
         if parsed:
             queryset = queryset.filter(**{f'{field}__date__lte': parsed})
     return queryset
@@ -399,10 +409,10 @@ class AdminUserViewSet(AdminPermissionMixin, viewsets.ModelViewSet):  # type: ig
         # question the caller may not ask: an account working in two schools
         # is legitimately visible to a manager of one of them, and filtering
         # by the other school would confirm that second grant exists.
-        organization = self.request.query_params.get('organization')
+        organization = parse_uuid_param(self.request.query_params, 'organization')
         if organization:
             queryset = self._filter_by_scope_target(queryset, 'organization', organization)
-        classroom = self.request.query_params.get('classroom')
+        classroom = parse_uuid_param(self.request.query_params, 'classroom')
         if classroom:
             queryset = self._filter_by_scope_target(queryset, 'classroom', classroom)
         return apply_date_filters(queryset.distinct(), self.request.query_params)
@@ -639,6 +649,15 @@ class ManagedUserViewSet(  # type: ignore[misc]
     @action(detail=True, methods=['post'], url_path='suspend')
     def suspend(self, request, pk=None):
         target = self.get_object()
+        # Same guards as deleting an admin: suspension locks the account out
+        # just as effectively.
+        if target.pk == request.user.pk:
+            raise ValidationError('Admins cannot suspend themselves.')
+        if is_super_admin_user(target):
+            if not is_super_admin_user(request.user):
+                raise PermissionDenied('Only Super Admin can suspend Super Admin users.')
+            if count_super_admins(exclude_user=target) == 0:
+                raise ValidationError('Cannot suspend the last Super Admin.')
         target.is_active = False
         target.save(update_fields=['is_active', 'updated_at'])
         log_admin_action(request.user, 'user.suspended', target, request=request)
@@ -743,13 +762,13 @@ class AdminSourceCollectionViewSet(AdminReadOnlyViewSet):
         queryset = StudentSourceCollection.objects.select_related('user', 'subject').annotate(
             source_count=Count('sources', distinct=True),
         )
-        user = self.request.query_params.get('user')
+        user = parse_int_param(self.request.query_params, 'user')
         if user:
             queryset = queryset.filter(user_id=user)
         status_value = self.request.query_params.get('status')
         if status_value:
             queryset = queryset.filter(status=status_value)
-        subject = self.request.query_params.get('subject')
+        subject = parse_int_param(self.request.query_params, 'subject')
         if subject:
             queryset = queryset.filter(subject_id=subject)
         return queryset
@@ -768,11 +787,15 @@ class AdminSourceViewSet(AdminPermissionMixin, viewsets.ModelViewSet):  # type: 
 
     def get_queryset(self):
         queryset = StudentSource.objects.select_related('user', 'subject', 'collection')
-        user = self.request.query_params.get('user')
+        user = parse_int_param(self.request.query_params, 'user')
         if user:
             queryset = queryset.filter(user_id=user)
         for field in ('source_type', 'status', 'subject'):
-            value = self.request.query_params.get(field)
+            value = (
+                parse_int_param(self.request.query_params, field)
+                if field == 'subject'
+                else self.request.query_params.get(field)
+            )
             if value:
                 queryset = queryset.filter(**{field if field != 'subject' else 'subject_id': value})
         return apply_date_filters(queryset, self.request.query_params)
@@ -799,10 +822,14 @@ class AdminStudyPlanViewSet(AdminReadOnlyViewSet):
     def get_queryset(self):
         queryset = StudyPlan.objects.select_related('user', 'subject').prefetch_related('tasks')
         for field in ('status', 'subject', 'difficulty_level', 'generation_type'):
-            value = self.request.query_params.get(field)
+            value = (
+                parse_int_param(self.request.query_params, field)
+                if field == 'subject'
+                else self.request.query_params.get(field)
+            )
             if value:
                 queryset = queryset.filter(**{field if field != 'subject' else 'subject_id': value})
-        user = self.request.query_params.get('user')
+        user = parse_int_param(self.request.query_params, 'user')
         if user:
             queryset = queryset.filter(user_id=user)
         return queryset
@@ -820,10 +847,14 @@ class AdminQuizViewSet(AdminReadOnlyViewSet):
     def get_queryset(self):
         queryset = Quiz.objects.select_related('user', 'subject').annotate(attempts_count=Count('attempts', distinct=True))
         for field in ('status', 'subject', 'difficulty_level', 'quiz_type', 'generation_type'):
-            value = self.request.query_params.get(field)
+            value = (
+                parse_int_param(self.request.query_params, field)
+                if field == 'subject'
+                else self.request.query_params.get(field)
+            )
             if value:
                 queryset = queryset.filter(**{field if field != 'subject' else 'subject_id': value})
-        user = self.request.query_params.get('user')
+        user = parse_int_param(self.request.query_params, 'user')
         if user:
             queryset = queryset.filter(user_id=user)
         return queryset
@@ -841,10 +872,14 @@ class AdminQuizAttemptViewSet(AdminReadOnlyViewSet):
     def get_queryset(self):
         queryset = QuizAttempt.objects.select_related('user', 'quiz')
         for field in ('status', 'quiz'):
-            value = self.request.query_params.get(field)
+            value = (
+                parse_int_param(self.request.query_params, field)
+                if field == 'quiz'
+                else self.request.query_params.get(field)
+            )
             if value:
                 queryset = queryset.filter(**{field if field != 'quiz' else 'quiz_id': value})
-        user = self.request.query_params.get('user')
+        user = parse_int_param(self.request.query_params, 'user')
         if user:
             queryset = queryset.filter(user_id=user)
         return queryset
@@ -865,7 +900,7 @@ class AdminCharacterInteractionViewSet(AdminReadOnlyViewSet):
             value = self.request.query_params.get(field)
             if value:
                 queryset = queryset.filter(**{field: value})
-        user = self.request.query_params.get('user')
+        user = parse_int_param(self.request.query_params, 'user')
         if user:
             queryset = queryset.filter(user_id=user)
         return queryset
@@ -886,7 +921,7 @@ class AuditLogViewSet(AdminReadOnlyViewSet):
         action_name = self.request.query_params.get('action')
         if action_name:
             queryset = queryset.filter(action=action_name)
-        actor = self.request.query_params.get('actor')
+        actor = parse_int_param(self.request.query_params, 'actor')
         if actor:
             queryset = queryset.filter(actor_id=actor)
         return queryset

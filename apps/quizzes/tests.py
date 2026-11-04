@@ -1,10 +1,15 @@
 from datetime import timedelta
+from unittest import mock
 
 from django.contrib.auth import get_user_model
-from django.test import override_settings
+from django.db import connection
+from django.db.models import QuerySet
+from django.db.transaction import TransactionManagementError
+from django.test import TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.test import APITestCase
 
 from apps.projects.models import Project
@@ -20,6 +25,7 @@ from .models import (
     QuizAttempt,
     QuizStatusChoices,
 )
+from .services import start_quiz_attempt, submit_answer, submit_quiz_attempt
 
 User = get_user_model()
 
@@ -308,3 +314,78 @@ class QuizProductionFlowTests(APITestCase):
         self.assertNotIn(private_other.id, ids)
         self.assertIn(public_other.id, ids)
         self.assertIn(own.id, ids)
+
+
+class QuizAttemptLockingTests(TransactionTestCase):
+    """start/submit serialize on a row lock inside a transaction.
+
+    A real concurrent race cannot be reproduced deterministically in a single
+    test process, so this asserts the lock is taken (and taken inside an atomic
+    block, where PostgreSQL requires it) and that the outcomes a lost race would
+    have produced -- a duplicate in-progress attempt, a double submit -- are
+    refused.
+    """
+
+    def setUp(self):
+        self.user = User.objects.create_user(email='lock-quiz@example.com', password='StrongPass123', full_name='L')
+        stage = EducationStage.objects.create(name='Secondary', order=1)
+        subject = Subject.objects.create(name='Physics', education_stage=stage, grade_level='12')
+        self.quiz = Quiz.objects.create(
+            user=self.user, subject=subject, title='Locked', topic='t', difficulty_level='medium',
+            quiz_type='practice', generation_type='manual', status=QuizStatusChoices.PUBLISHED,
+        )
+        self.question = Question.objects.create(
+            quiz=self.quiz, text='Q1', question_type=QuestionTypeChoices.MCQ, difficulty_level='medium',
+            explanation='e', order=1,
+        )
+        self.right = Choice.objects.create(question=self.question, text='A', is_correct=True, order=1)
+        Choice.objects.create(question=self.question, text='B', is_correct=False, order=2)
+        Quiz.objects.filter(pk=self.quiz.pk).update(questions_count=1)
+        self.quiz.refresh_from_db()
+
+    def _guard(self):
+        real = QuerySet.select_for_update
+        seen = []
+
+        def guarded(queryset, *args, **kwargs):
+            seen.append((queryset.model, connection.in_atomic_block))
+            if not connection.in_atomic_block:
+                raise TransactionManagementError('select_for_update cannot be used outside of a transaction.')
+            return real(queryset, *args, **kwargs)
+
+        return seen, mock.patch.object(QuerySet, 'select_for_update', autospec=True, side_effect=guarded)
+
+    def test_start_locks_the_quiz_row_and_returns_the_existing_attempt(self):
+        seen, patcher = self._guard()
+        with patcher:
+            first = start_quiz_attempt(self.user, self.quiz)
+            second = start_quiz_attempt(self.user, self.quiz)
+
+        self.assertEqual(first.pk, second.pk)
+        self.assertEqual(QuizAttempt.objects.filter(user=self.user, quiz=self.quiz).count(), 1)
+        self.assertIn((Quiz, True), seen)
+        self.assertIn((QuizAttempt, True), seen)
+        self.assertTrue(all(in_atomic for _model, in_atomic in seen))
+
+    def test_submit_locks_the_attempt_and_a_second_submit_is_refused(self):
+        attempt = start_quiz_attempt(self.user, self.quiz)
+        seen, patcher = self._guard()
+        with patcher:
+            submitted = submit_quiz_attempt(attempt, [{'question': self.question, 'selected_choice': self.right}])
+            # `attempt` is the stale, pre-submit object a second request would hold.
+            with self.assertRaises(ValidationError):
+                submit_quiz_attempt(attempt, [])
+
+        self.assertEqual(submitted.status, AttemptStatusChoices.SUBMITTED)
+        self.assertEqual(QuizAttempt.objects.get(pk=attempt.pk).score, 1)
+        self.assertEqual(QuizAttempt.objects.get(pk=attempt.pk).correct_answers_count, 1)
+        self.assertTrue(seen)
+        self.assertIn((QuizAttempt, True), seen)
+        self.assertTrue(all(in_atomic for _model, in_atomic in seen))
+        self.assertEqual(QuizAttempt.objects.filter(user=self.user, quiz=self.quiz).count(), 1)
+
+    def test_answer_after_a_submit_through_a_stale_attempt_is_refused(self):
+        attempt = start_quiz_attempt(self.user, self.quiz)
+        submit_quiz_attempt(attempt, [])
+        with self.assertRaises(ValidationError):
+            submit_answer(attempt, self.question, selected_choice=self.right)

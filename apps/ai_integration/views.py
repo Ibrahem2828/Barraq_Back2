@@ -17,6 +17,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.params import parse_uuid_param
 from apps.quizzes.models import AttemptStatusChoices, QuizAttempt
 from apps.sources.models import StudentSource, StudentSourceCollection
 from apps.students.models import StudentProfile
@@ -30,6 +31,7 @@ from .security import HasInternalServiceKey, verify_webhook
 from .serializers import AIFeedbackSerializer, AIJobCreateSerializer, AIJobListSerializer, AIJobSerializer
 from .services import (
     AI_STAGE_MAP,
+    AIUpstreamUnavailable,
     apply_remote_job_state,
     cancel_job,
     complete_job,
@@ -106,7 +108,7 @@ class AIJobViewSet(viewsets.GenericViewSet):
             value = request.query_params.get(field)
             if value:
                 queryset = queryset.filter(**{field: value})
-        project = request.query_params.get('project')
+        project = parse_uuid_param(request.query_params, 'project')
         if project:
             queryset = queryset.filter(project__public_id=project)
         page = self.paginate_queryset(queryset)
@@ -148,7 +150,9 @@ class AIJobViewSet(viewsets.GenericViewSet):
                 job.external_job_id, user_id=job.user_id
             ).data)
         except AIServiceError as exc:
-            return Response({'success': False, 'message': str(exc), 'code': exc.code}, status=exc.status_code or 503)
+            # Never echo the AI service's own HTTP status (a 401/404 there is
+            # not the browser's auth/not-found); 502/503 via the error envelope.
+            raise AIUpstreamUnavailable(exc) from exc
         job = apply_remote_job_state(
             job,
             data,

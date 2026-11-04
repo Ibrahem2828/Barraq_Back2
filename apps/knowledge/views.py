@@ -16,6 +16,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from apps.admin_dashboard.permissions import HasAdminPermission, IsAdminDashboardUser
+from apps.common.params import parse_int_param, parse_uuid_param
 from apps.organizations import scope as scope_policy
 
 from .models import KnowledgeReply, KnowledgeThread, SavedThread
@@ -61,10 +62,12 @@ class KnowledgeThreadViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, v
             .order_by('-created_at')
         )
         params = self.request.query_params
-        if params.get('classroom'):
-            queryset = queryset.filter(classroom__public_id=params['classroom'])
-        if params.get('subject'):
-            queryset = queryset.filter(subject_id=params['subject'])
+        classroom = parse_uuid_param(params, 'classroom')
+        if classroom:
+            queryset = queryset.filter(classroom__public_id=classroom)
+        subject = parse_int_param(params, 'subject')
+        if subject:
+            queryset = queryset.filter(subject_id=subject)
         if params.get('topic'):
             queryset = queryset.filter(topic__icontains=params['topic'])
         if params.get('status'):
@@ -147,7 +150,7 @@ class KnowledgeReplyViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, view
         return {**super().get_serializer_context(), 'request': self.request}
 
     def get_queryset(self):
-        thread_id = self.request.query_params.get('thread')
+        thread_id = parse_int_param(self.request.query_params, 'thread')
         if not thread_id:
             raise serializers.ValidationError({'thread': 'This field is required.'})
         thread_or_404_for_student(self.request.user, thread_id)

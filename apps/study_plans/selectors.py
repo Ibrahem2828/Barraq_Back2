@@ -18,15 +18,25 @@ def get_user_study_task_queryset(user):
     return get_study_task_base_queryset().filter(plan__user=user)
 
 
-def get_study_plan_base_queryset():
+def get_study_plan_base_queryset(*, include_tasks=True):
+    """Plans with task counts annotated.
+
+    ``include_tasks=False`` skips prefetching every task (the list serializer
+    only reads the annotated counts), so the query count no longer grows with
+    the number of tasks.
+    """
+
     task_queryset = StudyTask.objects.order_by('task_date', 'order', 'id')
+    queryset = StudyPlan.objects.select_related(
+        'user',
+        'project',
+        'subject',
+        'subject__education_stage',
+    )
+    if include_tasks:
+        queryset = queryset.prefetch_related(Prefetch('tasks', queryset=task_queryset))
     return (
-        StudyPlan.objects.select_related(
-            'user',
-            'subject',
-            'subject__education_stage',
-        )
-        .prefetch_related(Prefetch('tasks', queryset=task_queryset))
+        queryset
         .annotate(
             total_tasks=Count('tasks', distinct=True),
             completed_tasks=Count(
@@ -38,8 +48,8 @@ def get_study_plan_base_queryset():
     )
 
 
-def get_user_study_plan_queryset(user):
-    return get_study_plan_base_queryset().filter(user=user)
+def get_user_study_plan_queryset(user, *, include_tasks=True):
+    return get_study_plan_base_queryset(include_tasks=include_tasks).filter(user=user)
 
 
 def get_today_tasks_queryset(user, target_date=None):

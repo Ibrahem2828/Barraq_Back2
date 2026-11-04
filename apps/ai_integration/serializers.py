@@ -168,6 +168,7 @@ class AIJobSerializer(serializers.ModelSerializer):
 class AIFeedbackSerializer(serializers.ModelSerializer):
     class Meta:
         model = AIFeedback
+        extra_kwargs = {'comment': {'max_length': 5000}}
         fields = (
             'id', 'job', 'rating', 'is_helpful', 'feedback_type', 'reason_codes', 'comment',
             'corrected_output', 'training_consent', 'consent_version', 'forwarded_to_ai_service',

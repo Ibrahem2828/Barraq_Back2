@@ -33,12 +33,11 @@ class WaitlistJoinView(APIView):
             email=email,
             defaults={"full_name": full_name, "locale": locale, "source": WaitlistEntry.Source.WEBSITE},
         )
-        if not created and full_name and entry.full_name != full_name:
-            # Re-submitting with the same email is not an error (see the
-            # docstring above) -- also let a corrected name overwrite a typo
-            # from the first submission instead of silently ignoring it.
-            entry.full_name = full_name
-            entry.save(update_fields=["full_name", "updated_at"])
+        # A repeat submission never touches the existing entry. The endpoint is
+        # public and unauthenticated, so letting a later caller overwrite the
+        # stored name would let anyone who knows an email rewrite its owner's
+        # entry. The response is identical to a first-time join except for the
+        # created/message fields it always had.
         count = WaitlistEntry.objects.count()
         message = _("Added to the waitlist.") if created else _("You're already on the waitlist.")
         return Response(

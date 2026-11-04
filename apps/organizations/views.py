@@ -18,6 +18,7 @@ from rest_framework.views import APIView
 
 from apps.admin_dashboard.permissions import HasAdminPermission, IsAdminDashboardUser
 from apps.admin_dashboard.services import log_admin_action
+from apps.common.params import parse_uuid_param
 
 from . import scope as scope_policy
 from . import services
@@ -197,7 +198,7 @@ class ClassroomViewSet(ScopedAdminViewSet):
             member_count=Count("memberships", filter=Q(memberships__status="active"), distinct=True)
         )
         queryset = scope_policy.scope_classrooms(self.request.user, queryset, self.get_required_permission())
-        organization_public_id = self.request.query_params.get("organization")
+        organization_public_id = parse_uuid_param(self.request.query_params, "organization")
         if organization_public_id:
             # A filter narrows what is already permitted. Applied after the
             # scope, never instead of it, so `?organization=<someone else's>`

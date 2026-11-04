@@ -1,4 +1,5 @@
 import calendar
+import logging
 
 from django.conf import settings
 from django.db import transaction
@@ -22,6 +23,8 @@ from .models import (
     UsageLedgerEntry,
     UserSubscription,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def ensure_default_plans():
@@ -491,6 +494,21 @@ def refund_character_request(user, character, *, job=None, idempotency_key=None,
         operation=UsageLedgerEntry.Operation.REFUND,
         idempotency_key=operation_key,
     ).exists():
+        return usage
+    # Only a reservation that was actually recorded can be refunded; refunding
+    # a job that never reserved (or whose reservation is another user's) would
+    # hand out free usage.
+    if not UsageLedgerEntry.objects.filter(
+        user=user,
+        operation=UsageLedgerEntry.Operation.RESERVE,
+        idempotency_key=operation_key,
+    ).exists():
+        logger.warning(
+            'usage_refund_without_reservation: skipped refund for operation %s (user %s, character %s)',
+            operation_key,
+            getattr(user, 'pk', None),
+            character,
+        )
         return usage
     usage_field = CHARACTER_USAGE_FIELDS.get(character)
     usage.ai_requests_used = max(usage.ai_requests_used - 1, 0)

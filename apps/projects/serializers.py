@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.common.validators import MaxJSONSize
 from apps.subjects.models import Subject
 
 from .models import Project, ProjectActivity
@@ -23,6 +24,7 @@ class ProjectSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Project
+        extra_kwargs = {'goal': {'max_length': 5000}, 'education_context': {'validators': [MaxJSONSize(8192)]}}
         fields = (
             "public_id", "title", "subject", "goal", "education_context", "status",
             "color", "icon", "source_count", "ai_job_count", "created_at", "updated_at",

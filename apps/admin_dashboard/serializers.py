@@ -244,7 +244,7 @@ class RoleScopeSerializer(serializers.Serializer):
 
 
 class AdminUserCreateSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=8)
+    password = serializers.CharField(write_only=True, min_length=8, max_length=256)
     role_ids = serializers.PrimaryKeyRelatedField(
         queryset=AdminRole.objects.filter(is_active=True),
         many=True,
@@ -407,7 +407,7 @@ class ManagedUserCreateSerializer(serializers.Serializer):
     phone_number = serializers.CharField(
         max_length=32, required=False, allow_blank=True, validators=[phone_number_validator]
     )
-    password = serializers.CharField(write_only=True, min_length=10)
+    password = serializers.CharField(write_only=True, min_length=10, max_length=256)
     organization = serializers.UUIDField(required=False, allow_null=True)
     classroom = serializers.UUIDField(required=False, allow_null=True)
     member_type = serializers.ChoiceField(
