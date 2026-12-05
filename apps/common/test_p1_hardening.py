@@ -128,13 +128,17 @@ class InvalidQueryParameterTests(APITestCase):
                 self.assertEqual(response.status_code, status.HTTP_200_OK, response.content)
 
 
-@override_settings(ALLOWED_HOSTS=['testserver', 'localhost', '127.0.0.1'])
-class ThrottleFailOpenTests(APITestCase):
+@override_settings(
+    ALLOWED_HOSTS=['testserver', 'localhost', '127.0.0.1'],
+    ENVIRONMENT='production',
+    DEBUG=False,
+)
+class ThrottleCacheFailureTests(APITestCase):
     def setUp(self):
         cache.clear()
-        throttling._last_fail_open_log = 0.0
+        throttling._last_cache_failure_log = 0.0
         self.user = User.objects.create_user(
-            email='failopen@example.com', password='StrongPass123', full_name='Fail Open',
+            email='throttle@example.com', password='StrongPass123', full_name='Throttle',
         )
 
     def _broken_cache(self):
@@ -143,28 +147,55 @@ class ThrottleFailOpenTests(APITestCase):
         broken.set.side_effect = RedisConnectionError('redis is down')
         return mock.patch.object(SimpleRateThrottle, 'cache', broken)
 
-    def test_login_still_works_when_the_throttle_cache_is_down(self):
+    def test_production_login_fails_closed_when_the_throttle_cache_is_down(self):
         with self._broken_cache(), self.assertLogs('apps.common.throttling', level='WARNING') as logs:
             response = self.client.post(
                 reverse('login'), {'email': self.user.email, 'password': 'StrongPass123'}, format='json',
             )
 
-        self.assertEqual(response.status_code, status.HTTP_200_OK, response.content)
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE, response.content)
+        self.assertEqual(response.data['code'], 'throttle_unavailable')
         self.assertTrue(any('throttle_cache_unavailable' in line for line in logs.output))
 
-    def test_authenticated_throttled_endpoint_still_works(self):
+    def test_production_authenticated_endpoint_fails_closed_too(self):
         self.client.force_authenticate(user=self.user)
         with self._broken_cache():
             response = self.client.get(reverse('student-source-list'))
 
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertEqual(response.data['code'], 'throttle_unavailable')
 
-    def test_warning_is_rate_limited(self):
+    def test_cache_failure_warning_is_rate_limited(self):
         with self._broken_cache(), self.assertLogs('apps.common.throttling', level='WARNING') as logs:
             for _ in range(5):
                 self.client.post(reverse('login'), {'email': 'a@example.com', 'password': 'x'}, format='json')
 
         self.assertEqual(len([line for line in logs.output if 'throttle_cache_unavailable' in line]), 1)
+
+    def test_cache_error_details_are_not_logged(self):
+        private_detail = 'redis://mailer-user:secret@example.invalid:6379'
+        broken = mock.Mock()
+        broken.get.side_effect = RedisConnectionError(private_detail)
+        broken.set.side_effect = RedisConnectionError(private_detail)
+
+        with (
+            mock.patch.object(SimpleRateThrottle, 'cache', broken),
+            self.assertLogs('apps.common.throttling', level='WARNING') as logs,
+        ):
+            response = self.client.post(
+                reverse('login'), {'email': self.user.email, 'password': 'StrongPass123'}, format='json',
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertNotIn('secret', ' '.join(logs.output))
+
+    def test_development_can_still_run_without_redis(self):
+        with override_settings(ENVIRONMENT='development', DEBUG=True), self._broken_cache():
+            response = self.client.post(
+                reverse('login'), {'email': self.user.email, 'password': 'StrongPass123'}, format='json',
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.content)
 
     def test_a_working_cache_still_throttles(self):
         with mock.patch.dict(SimpleRateThrottle.THROTTLE_RATES, {'login': '2/minute'}):
@@ -182,7 +213,7 @@ class ThrottleFailOpenTests(APITestCase):
         broken.get.side_effect = RuntimeError('a bug, not an outage')
         with mock.patch.object(SimpleRateThrottle, 'cache', broken), self.assertRaises(RuntimeError):
             throttle = throttling.ClientIPScopedRateThrottle()
-            request = mock.Mock(user=None, META={})
+            request = mock.Mock(user=None, META={'REMOTE_ADDR': '127.0.0.1'}, headers={})
             view = mock.Mock(throttle_scope='login')
             throttle.allow_request(request, view)
 

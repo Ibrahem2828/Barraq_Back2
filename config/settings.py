@@ -16,6 +16,7 @@ from apps.common.env_config import (
     validate_origin_url,
     validate_secret_key,
     validate_shared_cache_backend,
+    validate_transactional_email_config,
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -58,6 +59,8 @@ environ.Env.read_env(BASE_DIR / ".env")
 ENVIRONMENT = env("ENVIRONMENT")
 DEBUG = env("DEBUG")
 SECRET_KEY = env("SECRET_KEY", default="")
+if ENVIRONMENT == "production" and DEBUG and "test" not in sys.argv:
+    raise ImproperlyConfigured("DEBUG must be false in production.")
 # Where Django's own admin is mounted. Production sets a non-guessable path
 # so the login form is not the first thing a scanner finds at /admin/; the
 # team's day-to-day admin is the dashboard, which talks to /api/v1/admin/.
@@ -613,6 +616,23 @@ if EMAIL_LOGO_URL and not EMAIL_LOGO_URL.lower().startswith("https://"):
     raise ImproperlyConfigured("EMAIL_LOGO_URL must be an absolute HTTPS URL.")
 FRONTEND_PASSWORD_RESET_URL = env("FRONTEND_PASSWORD_RESET_URL", default="baraq://reset-password")
 PASSWORD_RESET_TIMEOUT = env.int("PASSWORD_RESET_TIMEOUT", default=3600)
+
+if ENVIRONMENT == "production" and "test" not in sys.argv:
+    try:
+        validate_transactional_email_config(
+            backend=EMAIL_BACKEND,
+            host=EMAIL_HOST,
+            port=EMAIL_PORT,
+            username=EMAIL_HOST_USER,
+            password=EMAIL_HOST_PASSWORD,
+            use_tls=EMAIL_USE_TLS,
+            use_ssl=EMAIL_USE_SSL,
+            from_email=DEFAULT_FROM_EMAIL,
+            message_id_domain=EMAIL_MESSAGE_ID_DOMAIN,
+            password_reset_url=FRONTEND_PASSWORD_RESET_URL,
+        )
+    except ValueError as exc:
+        raise ImproperlyConfigured(str(exc)) from exc
 
 SENTRY_DSN = env("SENTRY_DSN", default="")
 if SENTRY_DSN:

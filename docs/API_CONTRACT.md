@@ -132,3 +132,8 @@ https://api.barraq.xn--mgbaab0cxheq.tech/api/v1
   "request_id": "uuid-or-id"
 }
 ```
+
+In production, endpoints protected by request throttles return HTTP `503` with
+`code: "throttle_unavailable"` when the shared Redis cache cannot enforce the
+configured limit. The request is not processed; retry through the public API
+after the cache recovers. Local development may continue without Redis.

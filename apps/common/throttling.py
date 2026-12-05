@@ -9,6 +9,8 @@ from __future__ import annotations
 import logging
 import time
 
+from django.conf import settings
+from rest_framework.exceptions import APIException
 from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle, UserRateThrottle
 
 from .client_ip import get_trusted_client_ip
@@ -26,34 +28,43 @@ _CACHE_FAILURES: tuple[type[BaseException], ...] = (
     (OSError,) if RedisError is None else (RedisError, OSError)
 )
 
-#: Log the fail-open warning at most once per this many seconds per process so
-#: a Redis outage does not flood the logs with one line per request.
-_FAIL_OPEN_LOG_INTERVAL_SECONDS = 60
-_last_fail_open_log = 0.0
+#: Log a cache outage at most once per this many seconds per process so it
+#: remains visible without flooding the logs during a sustained outage.
+_CACHE_FAILURE_LOG_INTERVAL_SECONDS = 60
+_last_cache_failure_log = 0.0
 
 
-def _log_fail_open(exc: BaseException) -> None:
-    global _last_fail_open_log
+class ThrottleStoreUnavailable(APIException):
+    status_code = 503
+    default_detail = "Request protection is temporarily unavailable. Please retry shortly."
+    default_code = "throttle_unavailable"
+    domain_code = "throttle_unavailable"
+
+
+def _log_cache_failure(exc: BaseException) -> None:
+    global _last_cache_failure_log
     now = time.monotonic()
-    if now - _last_fail_open_log < _FAIL_OPEN_LOG_INTERVAL_SECONDS and _last_fail_open_log:
+    if now - _last_cache_failure_log < _CACHE_FAILURE_LOG_INTERVAL_SECONDS and _last_cache_failure_log:
         return
-    _last_fail_open_log = now
+    _last_cache_failure_log = now
     logger.warning(
-        "throttle_cache_unavailable: allowing request (fail open): %s: %s",
+        "throttle_cache_unavailable failure_type=%s",
         type(exc).__name__,
-        exc,
     )
 
 
 class _ClientIPMixin:
     def allow_request(self, request, view):
-        # A cache outage must not turn every throttled endpoint (login
-        # included) into a 500. Fail open: the limits are abuse protection,
-        # not an authorization control.
+        # A public deployment must not silently disable the configured abuse
+        # controls for login, OTP, password reset, uploads, or paid AI calls.
+        # Keep local development usable without Redis, but require the shared
+        # cache in production (whose DEBUG flag is independently rejected).
         try:
             return super().allow_request(request, view)
         except _CACHE_FAILURES as exc:
-            _log_fail_open(exc)
+            _log_cache_failure(exc)
+            if settings.ENVIRONMENT == "production" and not settings.DEBUG:
+                raise ThrottleStoreUnavailable() from exc
             return True
 
     def get_ident(self, request):
