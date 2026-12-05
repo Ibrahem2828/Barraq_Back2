@@ -1,5 +1,14 @@
 # OTP and password-reset email: reaching the inbox, not the spam folder
 
+Production settings now fail startup unless transactional mail uses the SMTP
+backend with a host, credentials, exactly one TLS mode, a valid sender aligned
+with `EMAIL_MESSAGE_ID_DOMAIN`, and a clean HTTPS password-reset URL. This
+prevents a missing host, consumer-mail sender, or mobile-only deep link from
+appearing healthy while OTP/reset tasks can never deliver usable messages.
+These are configuration checks only: they do not prove DNS authentication,
+provider acceptance, inbox placement, or the current secret-store values. The
+seed-inbox and SPF/DKIM/DMARC checks below remain release gates.
+
 A verification code in the spam folder is a code that never arrived. This is what
 was verified on 2026-10-27, what is controlled in code, what only DNS and a mail
 provider can fix, and how to prove inbox placement before launch.

@@ -17,7 +17,7 @@ import yaml
 from django.conf import settings
 from django.test import SimpleTestCase
 
-from .env_config import validate_shared_cache_backend
+from .env_config import validate_shared_cache_backend, validate_transactional_email_config
 
 DEPLOY_DIR = Path(settings.BASE_DIR) / 'deploy' / 'production'
 COMPOSE_PATH = DEPLOY_DIR / 'compose.yaml'
@@ -251,3 +251,64 @@ class SharedCacheBackendTests(SimpleTestCase):
             redis_url.startswith(("redis://", "rediss://")),
             f"REDIS_URL does not select a shared cache backend: {redis_url!r}",
         )
+
+
+class TransactionalEmailConfigTests(SimpleTestCase):
+    def valid_settings(self, **overrides):
+        settings = {
+            "backend": "django.core.mail.backends.smtp.EmailBackend",
+            "host": "smtp.transactional.example.net",
+            "port": 587,
+            "username": "mailer-user",
+            "password": "mailer-secret",
+            "use_tls": True,
+            "use_ssl": False,
+            "from_email": "Baraq <no-reply@baraqapp.com>",
+            "message_id_domain": "baraqapp.com",
+            "password_reset_url": "https://web.baraqapp.com/ar/reset-password",
+        }
+        settings.update(overrides)
+        return settings
+
+    def test_a_complete_transactional_mail_configuration_is_accepted(self):
+        validate_transactional_email_config(**self.valid_settings())
+
+    def test_production_mail_cannot_use_a_console_or_local_backend(self):
+        with self.assertRaisesRegex(ValueError, "SMTP transport"):
+            validate_transactional_email_config(
+                **self.valid_settings(backend="django.core.mail.backends.console.EmailBackend")
+            )
+
+    def test_smtp_host_and_credentials_are_required(self):
+        for overrides in (
+            {"host": ""},
+            {"host": "smtp://not-a-host"},
+            {"host": "mail_host"},
+            {"username": ""},
+            {"password": ""},
+        ):
+            with self.subTest(overrides=overrides), self.assertRaises(ValueError):
+                validate_transactional_email_config(**self.valid_settings(**overrides))
+
+    def test_tls_and_ssl_must_be_exclusive(self):
+        for overrides in ({"use_tls": False, "use_ssl": False}, {"use_tls": True, "use_ssl": True}):
+            with self.subTest(overrides=overrides), self.assertRaisesRegex(ValueError, "Exactly one"):
+                validate_transactional_email_config(**self.valid_settings(**overrides))
+
+    def test_sender_and_message_id_domains_must_align(self):
+        with self.assertRaisesRegex(ValueError, "same domain"):
+            validate_transactional_email_config(
+                **self.valid_settings(from_email="Baraq <team@gmail.com>")
+            )
+
+    def test_password_reset_link_must_be_a_clean_https_url(self):
+        for url in (
+            "http://web.baraqapp.com/reset",
+            "https://user:pass@web.baraqapp.com/reset",
+            "https://web.baraqapp.com/reset?token=stale",
+            "https://web.baraqapp.com/reset#fragment",
+        ):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                validate_transactional_email_config(
+                    **self.valid_settings(password_reset_url=url)
+                )

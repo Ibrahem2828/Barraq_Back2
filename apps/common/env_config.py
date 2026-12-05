@@ -7,9 +7,17 @@ falling back to a wrong default in production.
 """
 from __future__ import annotations
 
+import ipaddress
 import math
+import re
 from collections import Counter
+from email.utils import parseaddr
 from urllib.parse import urlsplit
+
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+
+_HOST_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", re.IGNORECASE)
 
 
 def resolve_list_setting(env, primary_key, *, fallback_keys=(), default=None):
@@ -118,3 +126,91 @@ def validate_shared_cache_backend(backend_path, *, setting_name="CACHES['default
             "Rate limiting would be enforced per Gunicorn worker instead of platform "
             "wide. Set REDIS_URL to a redis:// or rediss:// URL."
         )
+
+
+def validate_transactional_email_config(
+    *,
+    backend,
+    host,
+    port,
+    username,
+    password,
+    use_tls,
+    use_ssl,
+    from_email,
+    message_id_domain,
+    password_reset_url,
+):
+    """Reject production email settings that would silently strand auth mail.
+
+    Provider-side deliverability (SPF/DKIM/DMARC and inbox placement) remains
+    an external release gate. This validates only the application's required
+    transport and sender configuration, without exposing credential values.
+    """
+    if backend != "django.core.mail.backends.smtp.EmailBackend":
+        raise ValueError("EMAIL_BACKEND must use the configured production SMTP transport.")
+    if not _is_valid_network_host(host):
+        raise ValueError("EMAIL_HOST must be configured with a valid SMTP hostname.")
+    if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
+        raise ValueError("EMAIL_PORT must be between 1 and 65535.")
+    if (
+        not isinstance(username, str)
+        or not username.strip()
+        or not isinstance(password, str)
+        or not password
+    ):
+        raise ValueError("SMTP credentials must be configured in the production secret store.")
+    if bool(use_tls) == bool(use_ssl):
+        raise ValueError("Exactly one of EMAIL_USE_TLS or EMAIL_USE_SSL must be enabled.")
+
+    _, sender = parseaddr(str(from_email or ""))
+    try:
+        validate_email(sender)
+    except ValidationError as exc:
+        raise ValueError("DEFAULT_FROM_EMAIL must contain a valid sender address.") from exc
+
+    sender_domain = sender.rsplit("@", 1)[-1].rstrip(".").casefold()
+    configured_domain = str(message_id_domain or "").rstrip(".").casefold()
+    try:
+        validate_email(f"message-id-check@{configured_domain}")
+    except ValidationError as exc:
+        raise ValueError("EMAIL_MESSAGE_ID_DOMAIN must be a valid sending domain.") from exc
+    if sender_domain != configured_domain:
+        raise ValueError("DEFAULT_FROM_EMAIL and EMAIL_MESSAGE_ID_DOMAIN must use the same domain.")
+
+    try:
+        reset_url = urlsplit(str(password_reset_url or ""))
+        _ = reset_url.port  # Accessing it also rejects malformed port values.
+    except ValueError as exc:
+        raise ValueError("FRONTEND_PASSWORD_RESET_URL must be a valid HTTPS URL.") from exc
+    if (
+        reset_url.scheme != "https"
+        or not reset_url.hostname
+        or not _is_valid_network_host(reset_url.hostname)
+        or reset_url.username
+        or reset_url.password
+        or reset_url.query
+        or reset_url.fragment
+    ):
+        raise ValueError(
+            "FRONTEND_PASSWORD_RESET_URL must be an HTTPS URL without credentials, query, or fragment."
+        )
+
+
+def _is_valid_network_host(value):
+    if not isinstance(value, str) or not value.strip() or any(ch.isspace() for ch in value):
+        return False
+    host = value.strip().rstrip(".")
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        pass
+    try:
+        ascii_host = host.encode("idna").decode("ascii")
+    except UnicodeError:
+        return False
+    return (
+        len(ascii_host) <= 253
+        and all(_HOST_LABEL.fullmatch(label) for label in ascii_host.split("."))
+    )
