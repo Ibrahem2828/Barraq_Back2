@@ -43,6 +43,7 @@
       "AIFeedback": {
         "properties": {
           "comment": {
+            "maxLength": 5000,
             "type": "string"
           },
           "consent_version": {
@@ -1948,6 +1949,7 @@
             "type": "string"
           },
           "password": {
+            "maxLength": 256,
             "minLength": 8,
             "type": "string",
             "writeOnly": true
@@ -2152,6 +2154,7 @@
           },
           "text_response": {
             "default": "",
+            "maxLength": 20000,
             "type": "string"
           }
         },
@@ -2228,6 +2231,7 @@
         "properties": {
           "reason": {
             "default": "",
+            "maxLength": 255,
             "type": "string"
           },
           "user": {
@@ -2263,6 +2267,7 @@
             "writeOnly": true
           },
           "new_password": {
+            "maxLength": 256,
             "minLength": 10,
             "type": "string",
             "writeOnly": true
@@ -2315,6 +2320,7 @@
             "type": "integer"
           },
           "text": {
+            "maxLength": 2000,
             "type": "string"
           }
         },
@@ -2335,6 +2341,7 @@
             "type": "integer"
           },
           "text": {
+            "maxLength": 2000,
             "minLength": 1,
             "type": "string"
           }
@@ -2434,6 +2441,7 @@
       "ClassAnnouncementWrite": {
         "properties": {
           "body": {
+            "maxLength": 10000,
             "type": "string"
           },
           "pinned": {
@@ -2452,6 +2460,7 @@
       "ClassAnnouncementWriteRequest": {
         "properties": {
           "body": {
+            "maxLength": 10000,
             "type": "string"
           },
           "classroom": {
@@ -2557,6 +2566,7 @@
             "type": "string"
           },
           "instructions": {
+            "maxLength": 20000,
             "type": "string"
           },
           "max_points": {
@@ -2597,6 +2607,7 @@
             "type": "string"
           },
           "instructions": {
+            "maxLength": 20000,
             "type": "string"
           },
           "max_points": {
@@ -2671,6 +2682,7 @@
       "ClassEventWrite": {
         "properties": {
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "end_at": {
@@ -2704,6 +2716,7 @@
             "writeOnly": true
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "end_at": {
@@ -2910,6 +2923,40 @@
         ],
         "type": "object"
       },
+      "ClassQuizAnswerAck": {
+        "description": "What a student gets back for saving an answer: no correctness, points or\nexplanation until the attempt is submitted (see ClassQuizAnswerResultSerializer).",
+        "properties": {
+          "question": {
+            "readOnly": true,
+            "type": "integer"
+          },
+          "question_text": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "question_type": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "selected_choice": {
+            "nullable": true,
+            "readOnly": true,
+            "type": "integer"
+          },
+          "text_answer": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "question_text",
+          "question_type",
+          "selected_choice",
+          "text_answer"
+        ],
+        "type": "object"
+      },
       "ClassQuizAnswerResult": {
         "properties": {
           "explanation": {
@@ -2966,6 +3013,7 @@
           },
           "text_answer": {
             "default": "",
+            "maxLength": 10000,
             "type": "string"
           }
         },
@@ -3148,6 +3196,7 @@
             "type": "integer"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "order": {
@@ -3164,6 +3213,7 @@
             "$ref": "#/components/schemas/ClassQuizQuestionTypeEnum"
           },
           "text": {
+            "maxLength": 5000,
             "type": "string"
           }
         },
@@ -3186,6 +3236,7 @@
             "type": "integer"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "order": {
@@ -3202,6 +3253,7 @@
             "$ref": "#/components/schemas/ClassQuizQuestionTypeEnum"
           },
           "text": {
+            "maxLength": 5000,
             "minLength": 1,
             "type": "string"
           }
@@ -3282,6 +3334,7 @@
       "ClassQuizWrite": {
         "properties": {
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "due_at": {
@@ -3320,6 +3373,7 @@
             "writeOnly": true
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "due_at": {
@@ -3567,6 +3621,7 @@
         "properties": {
           "anchor": {},
           "body": {
+            "maxLength": 20000,
             "type": "string"
           },
           "color": {
@@ -3592,6 +3647,7 @@
         "properties": {
           "anchor": {},
           "body": {
+            "maxLength": 20000,
             "type": "string"
           },
           "color": {
@@ -4653,6 +4709,7 @@
         "properties": {
           "body": {
             "default": "",
+            "maxLength": 10000,
             "type": "string"
           },
           "classroom": {
@@ -4834,6 +4891,7 @@
           },
           "description": {
             "default": "",
+            "maxLength": 5000,
             "type": "string"
           },
           "file": {
@@ -5078,6 +5136,7 @@
             "type": "string"
           },
           "password": {
+            "maxLength": 256,
             "minLength": 10,
             "type": "string",
             "writeOnly": true
@@ -5269,15 +5328,19 @@
             "$ref": "#/components/schemas/MistakeEntryCategoryEnum"
           },
           "correct_answer_text": {
+            "maxLength": 5000,
             "type": "string"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "question_text": {
+            "maxLength": 5000,
             "type": "string"
           },
           "student_answer_text": {
+            "maxLength": 5000,
             "type": "string"
           },
           "subject": {
@@ -5300,16 +5363,20 @@
             "$ref": "#/components/schemas/MistakeEntryCategoryEnum"
           },
           "correct_answer_text": {
+            "maxLength": 5000,
             "type": "string"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "question_text": {
+            "maxLength": 5000,
             "minLength": 1,
             "type": "string"
           },
           "student_answer_text": {
+            "maxLength": 5000,
             "type": "string"
           },
           "subject": {
@@ -5340,6 +5407,7 @@
             "$ref": "#/components/schemas/MistakeEntryCategoryEnum"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "topic": {
@@ -7818,6 +7886,7 @@
       "PasswordResetConfirmRequest": {
         "properties": {
           "new_password": {
+            "maxLength": 256,
             "minLength": 10,
             "type": "string",
             "writeOnly": true
@@ -7940,6 +8009,7 @@
         "properties": {
           "feedback": {
             "default": "",
+            "maxLength": 5000,
             "type": "string"
           },
           "grade": {
@@ -7953,6 +8023,7 @@
       "PatchedClassAnnouncementWriteRequest": {
         "properties": {
           "body": {
+            "maxLength": 10000,
             "type": "string"
           },
           "classroom": {
@@ -7987,6 +8058,7 @@
             "type": "string"
           },
           "instructions": {
+            "maxLength": 20000,
             "type": "string"
           },
           "max_points": {
@@ -8017,6 +8089,7 @@
             "writeOnly": true
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "end_at": {
@@ -8079,6 +8152,7 @@
             "type": "integer"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "order": {
@@ -8095,6 +8169,7 @@
             "$ref": "#/components/schemas/ClassQuizQuestionTypeEnum"
           },
           "text": {
+            "maxLength": 5000,
             "minLength": 1,
             "type": "string"
           }
@@ -8109,6 +8184,7 @@
             "writeOnly": true
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "due_at": {
@@ -8158,6 +8234,7 @@
         "properties": {
           "anchor": {},
           "body": {
+            "maxLength": 20000,
             "type": "string"
           },
           "color": {
@@ -8306,6 +8383,7 @@
             "$ref": "#/components/schemas/ClassLibraryCategoryEnum"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "status": {
@@ -8347,6 +8425,7 @@
             "$ref": "#/components/schemas/MistakeEntryCategoryEnum"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "topic": {
@@ -8406,6 +8485,7 @@
           },
           "education_context": {},
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -8439,6 +8519,7 @@
             "$ref": "#/components/schemas/StudyPlanDifficultyLevelEnum"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "order": {
@@ -8458,6 +8539,7 @@
             "type": "integer"
           },
           "text": {
+            "maxLength": 5000,
             "minLength": 1,
             "type": "string"
           }
@@ -8467,6 +8549,7 @@
       "PatchedQuizUpdateRequest": {
         "properties": {
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "difficulty_level": {
@@ -8490,6 +8573,7 @@
             "type": "string"
           },
           "topic": {
+            "maxLength": 500,
             "type": "string"
           }
         },
@@ -8542,6 +8626,7 @@
             "type": "string"
           },
           "study_goal": {
+            "maxLength": 2000,
             "type": "string"
           }
         },
@@ -8554,6 +8639,7 @@
             "type": "string"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -8561,6 +8647,7 @@
             "type": "string"
           },
           "name": {
+            "maxLength": 255,
             "minLength": 1,
             "type": "string"
           },
@@ -8586,6 +8673,7 @@
             "type": "integer"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "project": {
@@ -8628,12 +8716,14 @@
             "type": "integer"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "difficulty_level": {
             "$ref": "#/components/schemas/StudyPlanDifficultyLevelEnum"
           },
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "status": {
@@ -8650,6 +8740,7 @@
       "PatchedStudyTaskUpdateRequest": {
         "properties": {
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "estimated_minutes": {
@@ -8849,6 +8940,7 @@
             "type": "string"
           },
           "description": {
+            "maxLength": 2000,
             "type": "string"
           },
           "gem_reward": {
@@ -9023,6 +9115,7 @@
           },
           "education_context": {},
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -9082,6 +9175,7 @@
           },
           "education_context": {},
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -9132,6 +9226,7 @@
           },
           "education_context": {},
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -9181,6 +9276,7 @@
           },
           "education_context": {},
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -9802,6 +9898,7 @@
       "QuizCreateRequest": {
         "properties": {
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "difficulty_level": {
@@ -9839,6 +9936,7 @@
             "type": "string"
           },
           "topic": {
+            "maxLength": 500,
             "type": "string"
           }
         },
@@ -10109,6 +10207,7 @@
             "$ref": "#/components/schemas/StudyPlanDifficultyLevelEnum"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "id": {
@@ -10132,6 +10231,7 @@
             "type": "integer"
           },
           "text": {
+            "maxLength": 5000,
             "type": "string"
           }
         },
@@ -10155,6 +10255,7 @@
             "$ref": "#/components/schemas/StudyPlanDifficultyLevelEnum"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "order": {
@@ -10174,6 +10275,7 @@
             "type": "integer"
           },
           "text": {
+            "maxLength": 5000,
             "minLength": 1,
             "type": "string"
           }
@@ -10370,6 +10472,7 @@
             "type": "string"
           },
           "password": {
+            "maxLength": 256,
             "minLength": 10,
             "type": "string",
             "writeOnly": true
@@ -10423,6 +10526,7 @@
         "properties": {
           "reason": {
             "default": "",
+            "maxLength": 255,
             "type": "string"
           }
         },
@@ -11061,6 +11165,7 @@
             "type": "string"
           },
           "study_goal": {
+            "maxLength": 2000,
             "type": "string"
           },
           "updated_at": {
@@ -11180,6 +11285,7 @@
             "type": "string"
           },
           "study_goal": {
+            "maxLength": 2000,
             "type": "string"
           },
           "updated_at": {
@@ -11220,6 +11326,7 @@
             "type": "string"
           },
           "study_goal": {
+            "maxLength": 2000,
             "type": "string"
           }
         },
@@ -11431,6 +11538,7 @@
             "type": "string"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -11438,6 +11546,7 @@
             "type": "string"
           },
           "name": {
+            "maxLength": 255,
             "minLength": 1,
             "type": "string"
           },
@@ -11681,6 +11790,7 @@
             "type": "integer"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "file": {
@@ -11697,6 +11807,7 @@
             "type": "integer"
           },
           "title": {
+            "maxLength": 255,
             "minLength": 1,
             "type": "string"
           }
@@ -12150,6 +12261,7 @@
             "type": "integer"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "difficulty_level": {
@@ -12163,6 +12275,7 @@
             "$ref": "#/components/schemas/StudyPlanGenerationTypeEnum"
           },
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "project": {
@@ -12466,6 +12579,7 @@
       "StudyTaskCreateRequest": {
         "properties": {
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "estimated_minutes": {
@@ -12713,6 +12827,7 @@
             "type": "integer"
           },
           "text_answer": {
+            "maxLength": 10000,
             "nullable": true,
             "type": "string"
           }
@@ -13221,6 +13336,7 @@
             "$ref": "#/components/schemas/SupportTicketCategoryEnum"
           },
           "message": {
+            "maxLength": 10000,
             "minLength": 1,
             "type": "string",
             "writeOnly": true
@@ -14357,6 +14473,7 @@
             "type": "string"
           },
           "description": {
+            "maxLength": 2000,
             "type": "string"
           },
           "gem_reward": {
@@ -14397,6 +14514,7 @@
             "type": "string"
           },
           "description": {
+            "maxLength": 2000,
             "type": "string"
           },
           "gem_reward": {
