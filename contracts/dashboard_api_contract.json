@@ -13,8 +13,8 @@
     "api_base_url_env": "PUBLIC_API_BASE_URL",
     "audience": "dashboard",
     "compatible_backend_contract_version": "2.0",
-    "generated_at": "2026-10-27T10:35:19+00:00",
-    "generated_from_backend_commit": "1339253766e88a89547d927e603e1e1d45a139b4",
+    "generated_at": "2026-12-14T19:43:28+00:00",
+    "generated_from_backend_commit": "6767fe85916a173c73e3f81a37e84138743358d3",
     "name": "Baraq Dashboard API Contract",
     "notes": [
       "Generated deterministically from the current Django URLConf, DRF Spectacular schema and source-reviewed dynamic view behavior.",
@@ -24824,8 +24824,8 @@
         "action": null,
         "permission": [],
         "serializer": "rest_framework_simplejwt.serializers.TokenRefreshSerializer",
-        "url_file": "config/urls.py; config/api_urls.py; config/urls.py",
-        "view": "rest_framework_simplejwt.views.TokenRefreshView"
+        "url_file": "config/urls.py; config/api_urls.py; apps/users/urls.py",
+        "view": "apps.users.views.ThrottledTokenRefreshView"
       },
       "content_type": [
         "application/json",
@@ -24838,7 +24838,7 @@
         "multipart/form-data"
       ],
       "description": "Takes a refresh type JSON web token and returns an access type JSON web\ntoken if the refresh token is valid.",
-      "domain": "v1",
+      "domain": "auth",
       "headers": [
         {
           "description": "Access token from the shared JWT authentication API.",
@@ -24949,8 +24949,8 @@
         "action": null,
         "permission": [],
         "serializer": "rest_framework_simplejwt.serializers.TokenVerifySerializer",
-        "url_file": "config/urls.py; config/api_urls.py; config/urls.py",
-        "view": "rest_framework_simplejwt.views.TokenVerifyView"
+        "url_file": "config/urls.py; config/api_urls.py; apps/users/urls.py",
+        "view": "apps.users.views.ThrottledTokenVerifyView"
       },
       "content_type": [
         "application/json",
@@ -24963,7 +24963,7 @@
         "multipart/form-data"
       ],
       "description": "Takes a token and indicates if it is valid.  This view provides no\ninformation about a token's fitness for a particular use.",
-      "domain": "v1",
+      "domain": "auth",
       "headers": [
         {
           "description": "Access token from the shared JWT authentication API.",
@@ -25693,7 +25693,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -25852,6 +25852,7 @@
       "schema": {
         "properties": {
           "comment": {
+            "maxLength": 5000,
             "type": "string"
           },
           "consent_version": {
@@ -32174,7 +32175,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 256,
           "maximum": null,
           "min_length": 8,
           "minimum": null,
@@ -32248,6 +32249,7 @@
             "type": "string"
           },
           "password": {
+            "maxLength": 256,
             "minLength": 8,
             "type": "string",
             "writeOnly": true
@@ -33054,7 +33056,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 256,
           "maximum": null,
           "min_length": 10,
           "minimum": null,
@@ -33090,6 +33092,7 @@
             "writeOnly": true
           },
           "new_password": {
+            "maxLength": 256,
             "minLength": 10,
             "type": "string",
             "writeOnly": true
@@ -33308,7 +33311,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -33339,6 +33342,7 @@
       "schema": {
         "properties": {
           "body": {
+            "maxLength": 10000,
             "type": "string"
           },
           "pinned": {
@@ -33394,7 +33398,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -33425,6 +33429,7 @@
       "schema": {
         "properties": {
           "body": {
+            "maxLength": 10000,
             "type": "string"
           },
           "classroom": {
@@ -33763,7 +33768,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 20000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -33855,6 +33860,7 @@
             "type": "string"
           },
           "instructions": {
+            "maxLength": 20000,
             "type": "string"
           },
           "max_points": {
@@ -33935,7 +33941,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 20000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -34032,6 +34038,7 @@
             "type": "string"
           },
           "instructions": {
+            "maxLength": 20000,
             "type": "string"
           },
           "max_points": {
@@ -34285,7 +34292,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -34332,6 +34339,7 @@
       "schema": {
         "properties": {
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "end_at": {
@@ -34418,7 +34426,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -34470,6 +34478,7 @@
             "writeOnly": true
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "end_at": {
@@ -35908,7 +35917,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -35924,7 +35933,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -35996,6 +36005,7 @@
             "type": "integer"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "order": {
@@ -36012,6 +36022,7 @@
             "$ref": "#/resources/ClassQuizQuestionTypeEnum/schema"
           },
           "text": {
+            "maxLength": 5000,
             "type": "string"
           }
         },
@@ -36067,7 +36078,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": 1,
           "minimum": null,
@@ -36083,7 +36094,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -36155,6 +36166,7 @@
             "type": "integer"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "order": {
@@ -36171,6 +36183,7 @@
             "$ref": "#/resources/ClassQuizQuestionTypeEnum/schema"
           },
           "text": {
+            "maxLength": 5000,
             "minLength": 1,
             "type": "string"
           }
@@ -36234,7 +36247,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -36302,6 +36315,7 @@
       "schema": {
         "properties": {
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "due_at": {
@@ -36388,7 +36402,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -36461,6 +36475,7 @@
             "writeOnly": true
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "due_at": {
@@ -38789,7 +38804,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -38882,6 +38897,7 @@
           },
           "description": {
             "default": "",
+            "maxLength": 5000,
             "type": "string"
           },
           "file": {
@@ -39412,7 +39428,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 256,
           "maximum": null,
           "min_length": 10,
           "minimum": null,
@@ -39520,6 +39536,7 @@
             "type": "string"
           },
           "password": {
+            "maxLength": 256,
             "minLength": 10,
             "type": "string",
             "writeOnly": true
@@ -44601,7 +44618,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 256,
           "maximum": null,
           "min_length": 10,
           "minimum": null,
@@ -44616,6 +44633,7 @@
       "schema": {
         "properties": {
           "new_password": {
+            "maxLength": 256,
             "minLength": 10,
             "type": "string",
             "writeOnly": true
@@ -45067,7 +45085,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -45083,6 +45101,7 @@
         "properties": {
           "feedback": {
             "default": "",
+            "maxLength": 5000,
             "type": "string"
           },
           "grade": {
@@ -45133,7 +45152,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -45164,6 +45183,7 @@
       "schema": {
         "properties": {
           "body": {
+            "maxLength": 10000,
             "type": "string"
           },
           "classroom": {
@@ -45238,7 +45258,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 20000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -45335,6 +45355,7 @@
             "type": "string"
           },
           "instructions": {
+            "maxLength": 20000,
             "type": "string"
           },
           "max_points": {
@@ -45418,7 +45439,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -45470,6 +45491,7 @@
             "writeOnly": true
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "end_at": {
@@ -45649,7 +45671,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": 1,
           "minimum": null,
@@ -45665,7 +45687,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -45737,6 +45759,7 @@
             "type": "integer"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "order": {
@@ -45753,6 +45776,7 @@
             "$ref": "#/resources/ClassQuizQuestionTypeEnum/schema"
           },
           "text": {
+            "maxLength": 5000,
             "minLength": 1,
             "type": "string"
           }
@@ -45815,7 +45839,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -45888,6 +45912,7 @@
             "writeOnly": true
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "due_at": {
@@ -46102,7 +46127,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -46179,6 +46204,7 @@
             "$ref": "#/resources/ClassLibraryCategoryEnum/schema"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "status": {
@@ -47197,7 +47223,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 2000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -47282,6 +47308,7 @@
             "type": "string"
           },
           "description": {
+            "maxLength": 2000,
             "type": "string"
           },
           "gem_reward": {
@@ -53231,7 +53258,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 2000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -53315,6 +53342,7 @@
             "type": "string"
           },
           "description": {
+            "maxLength": 2000,
             "type": "string"
           },
           "gem_reward": {
@@ -53386,7 +53414,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 2000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -53471,6 +53499,7 @@
             "type": "string"
           },
           "description": {
+            "maxLength": 2000,
             "type": "string"
           },
           "gem_reward": {

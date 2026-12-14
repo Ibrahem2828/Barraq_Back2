@@ -13,11 +13,12 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import filters, permissions, serializers, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.params import parse_uuid_param
+from apps.projects.models import Project
 from apps.quizzes.models import AttemptStatusChoices, QuizAttempt
 from apps.sources.models import StudentSource, StudentSourceCollection
 from apps.students.models import StudentProfile
@@ -59,6 +60,19 @@ def _assert_requested_owner(request, resource):
         raise ValidationError({"user_id": "A positive integer is required."})
     if resource.user_id != requested_user_id:
         raise Http404
+
+
+def _optional_project_id(request):
+    raw = request.query_params.get("project_id")
+    if raw in (None, ""):
+        return None
+    try:
+        project_id = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError({"project_id": "A positive integer is required."}) from exc
+    if project_id <= 0:
+        raise ValidationError({"project_id": "A positive integer is required."})
+    return project_id
 
 
 def _as_dict(value):
@@ -418,19 +432,30 @@ class InternalUserContextView(APIView):
     def get(self, request, pk):
         profile = StudentProfile.objects.select_related('education_stage').filter(user_id=pk).first()
         subjects = UserSubject.objects.filter(user_id=pk).select_related('subject')
-        quiz_metrics = QuizAttempt.objects.filter(
-            user_id=pk, status=AttemptStatusChoices.SUBMITTED
-        ).aggregate(
+        attempts = QuizAttempt.objects.filter(user_id=pk, status=AttemptStatusChoices.SUBMITTED)
+        tasks = StudyTask.objects.filter(plan__user_id=pk)
+        # Optional, signed with the rest of the query: the metrics then
+        # describe only that project, which must belong to this user
+        # (audit BE-4, 2026-12-14). Without it the all-projects totals are
+        # kept for AI service builds that do not send it yet.
+        project_id = _optional_project_id(request)
+        if project_id is not None:
+            if not Project.all_objects.filter(pk=project_id, owner_id=pk).exists():
+                raise NotFound()
+            attempts = attempts.filter(quiz__project_id=project_id)
+            tasks = tasks.filter(plan__project_id=project_id)
+        quiz_metrics = attempts.aggregate(
             attempts=Count('id'),
             average_percentage=Avg('percentage'),
         )
-        task_metrics = StudyTask.objects.filter(plan__user_id=pk).aggregate(
+        task_metrics = tasks.aggregate(
             total=Count('id'),
             completed=Count('id', filter=Q(status=StudyTask.Status.COMPLETED)),
             skipped=Count('id', filter=Q(status=StudyTask.Status.SKIPPED)),
         )
         return Response({
             'user_id': str(pk),
+            'project_id': str(project_id) if project_id is not None else None,
             'education_stage': getattr(getattr(profile, 'education_stage', None), 'name', None),
             'grade_level': getattr(profile, 'grade_level', '') or None,
             'specialization': getattr(profile, 'specialization', '') or None,

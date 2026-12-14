@@ -394,7 +394,7 @@ def _latest_weak_topics(*, user, project=None, limit=50):
     # ("no quiz attempts were recorded"), which Khota then scheduled
     # (production 2026-09-25); the AI service now filters them too, but
     # recommendations already stored still carry them.
-    known = [item["topic"].casefold() for item in _topic_performance(user, limit=50)]
+    known = [item["topic"].casefold() for item in _topic_performance(user, project=project, limit=50)]
     topics = []
     for item in weaknesses:
         if not isinstance(item, str) or not item.strip():
@@ -479,7 +479,19 @@ def _subject_names(subject_ids, *, subject=None):
     return {str(pk): name for pk, name in Subject.objects.filter(pk__in=numeric).values_list('pk', 'name')}
 
 
-def _topic_performance(user, *, limit=20):
+def submitted_attempts(user, project=None):
+    """Submitted quiz attempts of ``user``, limited to ``project`` when given.
+
+    Rasheed and Khota describe one project; mixing in attempts from the
+    learner's other projects put another course's scores and weak topics in
+    this project's advice (audit BE-4, 2026-12-14)."""
+    queryset = QuizAttempt.objects.filter(user=user, status=AttemptStatusChoices.SUBMITTED)
+    if project is not None:
+        queryset = queryset.filter(quiz__project=project)
+    return queryset
+
+
+def _topic_performance(user, *, project=None, limit=20):
     """Real per-quiz-topic accuracy from submitted attempts. ``Quiz.topic``
     is a free-text label; the subject name is the fallback grouping when a
     quiz was never given one -- there is no finer-grained topic taxonomy in
@@ -487,7 +499,7 @@ def _topic_performance(user, *, limit=20):
     available (spec: Rasheed never invents numbers)."""
 
     rows = (
-        QuizAttempt.objects.filter(user=user, status=AttemptStatusChoices.SUBMITTED)
+        submitted_attempts(user, project)
         .values("quiz__topic", "quiz__subject__name")
         .annotate(average_percentage=Avg("percentage"), answered=Count("id"))
         .order_by("average_percentage")[:limit]
@@ -507,9 +519,9 @@ def _topic_performance(user, *, limit=20):
     return performance
 
 
-def _recent_quiz_actions(user, *, limit=10):
+def _recent_quiz_actions(user, *, project=None, limit=10):
     attempts = (
-        QuizAttempt.objects.filter(user=user, status=AttemptStatusChoices.SUBMITTED)
+        submitted_attempts(user, project)
         .select_related("quiz")
         .order_by("-submitted_at")[:limit]
     )
@@ -524,10 +536,10 @@ def _recent_quiz_actions(user, *, limit=10):
     ]
 
 
-def build_rasheed_job_input(*, user, input_payload=None, parameters=None):
+def build_rasheed_job_input(*, user, project=None, input_payload=None, parameters=None):
     payload = _as_mapping(input_payload, "input")
     _as_mapping(parameters, "parameters")
-    metrics = QuizAttempt.objects.filter(user=user, status=AttemptStatusChoices.SUBMITTED).aggregate(
+    metrics = submitted_attempts(user, project).aggregate(
         attempts=Count("id"), average_percentage=Avg("percentage")
     )
     input_data = {
@@ -547,8 +559,8 @@ def build_rasheed_job_input(*, user, input_payload=None, parameters=None):
                 "authoritative": True,
             },
         ],
-        "topic_performance": _topic_performance(user),
-        "recent_actions": _recent_quiz_actions(user),
+        "topic_performance": _topic_performance(user, project=project),
+        "recent_actions": _recent_quiz_actions(user, project=project),
         "language": _language(payload),
     }
     # The web's instructions box doubles as the learner's goal for Rasheed.
@@ -604,7 +616,7 @@ def build_task_input(
             project=project,
         ),
         AIJob.TaskType.RASHEED_RECOMMENDATIONS: lambda: build_rasheed_job_input(
-            user=user, input_payload=input_payload, parameters=parameters
+            user=user, project=project, input_payload=input_payload, parameters=parameters
         ),
         AIJob.TaskType.SADA_TRANSCRIBE_AUDIO: lambda: build_sada_job_input(
             source=source, input_payload=input_payload, parameters=parameters

@@ -56,7 +56,14 @@ jobs:
       AI_SERVICE_ENABLED: 'False'
       BARAQ_HMAC_CURRENT_KEY_ID: ci-key-1
       BARAQ_HMAC_KEYS_JSON: '{"ci-key-1":"ci-only-hmac-secret-not-for-production-0123456789ab"}'
+      # ENVIRONMENT=production validates the transactional-mail settings at
+      # import time for every manage.py command except `test`, so the
+      # makemigrations/migrate/check/spectacular steps need a complete (but
+      # never used) SMTP config and an HTTPS reset URL.
+      EMAIL_HOST: 'smtp.example.com'
+      EMAIL_HOST_USER: 'unused-in-ci'
       EMAIL_HOST_PASSWORD: 'unused-in-ci'
+      FRONTEND_PASSWORD_RESET_URL: 'https://web.baraqapp.com/ar/reset-password'
       API_DOCS_PUBLIC: 'True'
 
     steps:
@@ -104,6 +111,15 @@ jobs:
       # published as documentation and had gone quietly wrong.
       - name: API contract freshness (docs/api/*.json)
         run: python scripts/export_api_contracts.py --check
+
+      # The contracts/ set is what the web and dashboard route sync reads.
+      # It was never checked in CI and drifted (auth refresh/verify tags,
+      # ClassQuizAnswerAck, field maxLength; audit BE-9, 2026-12-14).
+      - name: API contract freshness (contracts/*.json)
+        run: python scripts/generate_api_contracts.py --check
+
+      - name: API contract consistency
+        run: python scripts/validate_api_contracts.py
 
       - name: Test suite
         run: |

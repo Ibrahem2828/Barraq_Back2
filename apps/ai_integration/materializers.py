@@ -249,8 +249,54 @@ def materialize_khota(job, data):
     return "study_plan", str(plan.id)
 
 
+def _required_text(data, keys, label):
+    """The first non-blank string among ``keys``; a result without one is
+    rejected instead of being saved (and charged) as an empty record."""
+    for key in keys:
+        value = data.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, str):
+            raise ValidationError(f"AI output {label} must be text.")
+        if value.strip():
+            return value
+    raise ValidationError(f"AI output did not contain {label}.")
+
+
+def _text_list(data, key, *, required=False):
+    """A list of strings (blank items dropped). Missing is allowed unless
+    ``required``; any other type is malformed output."""
+    value = data.get(key)
+    if value is None:
+        value = []
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise ValidationError(f"AI output {key} must be a list of text items.")
+    items = [item for item in value if item.strip()]
+    if required and not items:
+        raise ValidationError(f"AI output did not contain {key}.")
+    return items
+
+
+def _recommendations(value):
+    if not isinstance(value, list) or not value:
+        raise ValidationError("AI output did not contain recommendations.")
+    for index, item in enumerate(value, start=1):
+        if not isinstance(item, dict):
+            raise ValidationError(f"Recommendation {index} must be an object.")
+        if not any(isinstance(item.get(key), str) and item[key].strip() for key in ("title", "action")):
+            raise ValidationError(f"Recommendation {index} has no title or action.")
+    return value
+
+
 @transaction.atomic
 def materialize_rasheed(job, data):
+    # Validate before anything is created: an empty or malformed result must
+    # fail the job (and refund the credit), not become a blank recommendation
+    # the learner was charged for (audit BE-1, 2026-12-14).
+    summary_text = _required_text(data, ("performance_summary", "summary"), "a performance summary")
+    recommendations = _recommendations(data.get("recommendations"))
+    strengths = _text_list(data, "strengths")
+    weaknesses = _text_list(data, "weaknesses")
     topic_performance = job.input_payload.get("topic_performance") or []
     scores = [
         float(item["score"])
@@ -290,11 +336,11 @@ def materialize_rasheed(job, data):
         subject=_subject(job),
         ai_job=job,
         title=str(data.get("title") or "توصيات رشيد")[:255],
-        summary=str(data.get("performance_summary") or data.get("summary") or ""),
+        summary=summary_text,
         overall_score=Decimal(str(overall_score)) if overall_score is not None else None,
-        strengths=data.get("strengths") or [],
-        weaknesses=data.get("weaknesses") or [],
-        recommendations=data.get("recommendations") or [],
+        strengths=strengths,
+        weaknesses=weaknesses,
+        recommendations=recommendations,
         next_best_action=next_best_action,
         source_metrics=data.get("source_metrics") or {
             "metrics": job.input_payload.get("metrics") or [],
@@ -318,6 +364,16 @@ def _flashcards(value):
 
 @transaction.atomic
 def materialize_kholasa(job, data):
+    # Same rule as Rasheed (audit BE-1): no summary text or no key points
+    # means the generation failed, so the job fails and the credit is refunded.
+    short_summary = _required_text(data, ("executive_summary", "short_summary"), "a summary")
+    key_points = _text_list(data, "key_points", required=True)
+    detailed_summary = data.get("detailed_summary") or ""
+    if not isinstance(detailed_summary, str):
+        raise ValidationError("AI output detailed_summary must be text.")
+    important_terms = _text_list(data, "important_terms")
+    covered_topics = _text_list(data, "covered_topics")
+    review_questions = _text_list(data, "review_questions")
     summary = Summary.objects.create(
         user=job.user,
         project=job.project,
@@ -325,12 +381,12 @@ def materialize_kholasa(job, data):
         collection=job.collection,
         ai_job=job,
         title=str(data.get("title") or "خلاصة المحتوى")[:255],
-        short_summary=str(data.get("executive_summary") or data.get("short_summary") or ""),
-        detailed_summary=str(data.get("detailed_summary") or ""),
-        key_points=data.get("key_points") or [],
-        important_terms=data.get("important_terms") or [],
-        covered_topics=data.get("covered_topics") or [],
-        review_questions=data.get("review_questions") or [],
+        short_summary=short_summary,
+        detailed_summary=detailed_summary,
+        key_points=key_points,
+        important_terms=important_terms,
+        covered_topics=covered_topics,
+        review_questions=review_questions,
         flashcards=_flashcards(data.get("flashcards")),
         source_references=data.get("citations") or data.get("source_references") or [],
         quality_score=data.get("quality_score"),
