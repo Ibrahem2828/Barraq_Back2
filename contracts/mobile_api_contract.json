@@ -13,8 +13,8 @@
     "api_base_url_env": "PUBLIC_API_BASE_URL",
     "audience": "mobile",
     "compatible_backend_contract_version": "2.0",
-    "generated_at": "2026-10-27T10:35:19+00:00",
-    "generated_from_backend_commit": "1339253766e88a89547d927e603e1e1d45a139b4",
+    "generated_at": "2026-12-14T19:43:28+00:00",
+    "generated_from_backend_commit": "6767fe85916a173c73e3f81a37e84138743358d3",
     "name": "Baraq Mobile API Contract",
     "notes": [
       "Generated deterministically from the current Django URLConf, DRF Spectacular schema and source-reviewed dynamic view behavior.",
@@ -1531,8 +1531,8 @@
         "action": null,
         "permission": [],
         "serializer": "rest_framework_simplejwt.serializers.TokenRefreshSerializer",
-        "url_file": "config/urls.py; config/api_urls.py; config/urls.py",
-        "view": "rest_framework_simplejwt.views.TokenRefreshView"
+        "url_file": "config/urls.py; config/api_urls.py; apps/users/urls.py",
+        "view": "apps.users.views.ThrottledTokenRefreshView"
       },
       "content_type": [
         "application/json",
@@ -1545,7 +1545,7 @@
         "multipart/form-data"
       ],
       "description": "Takes a refresh type JSON web token and returns an access type JSON web\ntoken if the refresh token is valid.",
-      "domain": "v1",
+      "domain": "auth",
       "headers": [
         {
           "description": "Access token from the shared JWT authentication API.",
@@ -2036,8 +2036,8 @@
         "action": null,
         "permission": [],
         "serializer": "rest_framework_simplejwt.serializers.TokenVerifySerializer",
-        "url_file": "config/urls.py; config/api_urls.py; config/urls.py",
-        "view": "rest_framework_simplejwt.views.TokenVerifyView"
+        "url_file": "config/urls.py; config/api_urls.py; apps/users/urls.py",
+        "view": "apps.users.views.ThrottledTokenVerifyView"
       },
       "content_type": [
         "application/json",
@@ -2050,7 +2050,7 @@
         "multipart/form-data"
       ],
       "description": "Takes a token and indicates if it is valid.  This view provides no\ninformation about a token's fitness for a particular use.",
-      "domain": "v1",
+      "domain": "auth",
       "headers": [
         {
           "description": "Access token from the shared JWT authentication API.",
@@ -4270,7 +4270,7 @@
           ],
           "description": "",
           "schema": {
-            "$ref": "#/resources/ClassQuizAnswerResult/schema"
+            "$ref": "#/resources/ClassQuizAnswerAck/schema"
           }
         }
       },
@@ -28573,7 +28573,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -28732,6 +28732,7 @@
       "schema": {
         "properties": {
           "comment": {
+            "maxLength": 5000,
             "type": "string"
           },
           "consent_version": {
@@ -28886,7 +28887,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -28998,6 +28999,7 @@
         "description": "Request body accepted by AIFeedbackSerializer.",
         "properties": {
           "comment": {
+            "maxLength": 5000,
             "type": "string"
           },
           "consent_version": {
@@ -30914,7 +30916,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 20000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -30951,6 +30953,7 @@
           },
           "text_response": {
             "default": "",
+            "maxLength": 20000,
             "type": "string"
           }
         },
@@ -30992,7 +30995,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 255,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -31008,6 +31011,7 @@
         "properties": {
           "reason": {
             "default": "",
+            "maxLength": 255,
             "type": "string"
           },
           "user": {
@@ -31065,7 +31069,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 256,
           "maximum": null,
           "min_length": 10,
           "minimum": null,
@@ -31101,6 +31105,7 @@
             "writeOnly": true
           },
           "new_password": {
+            "maxLength": 256,
             "minLength": 10,
             "type": "string",
             "writeOnly": true
@@ -31214,7 +31219,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 2000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -31273,6 +31278,7 @@
             "type": "integer"
           },
           "text": {
+            "maxLength": 2000,
             "type": "string"
           }
         },
@@ -31290,7 +31296,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 2000,
           "maximum": null,
           "min_length": 1,
           "minimum": null,
@@ -31345,6 +31351,7 @@
             "type": "integer"
           },
           "text": {
+            "maxLength": 2000,
             "minLength": 1,
             "type": "string"
           }
@@ -32255,6 +32262,124 @@
         "type": "string"
       }
     },
+    "ClassQuizAnswerAck": {
+      "fields": [
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "question",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "integer",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "question_text",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "question_type",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "selected_choice",
+          "nullable": true,
+          "read_only": true,
+          "required": true,
+          "type": "integer",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "text_answer",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        }
+      ],
+      "schema": {
+        "description": "What a student gets back for saving an answer: no correctness, points or\nexplanation until the attempt is submitted (see ClassQuizAnswerResultSerializer).",
+        "properties": {
+          "question": {
+            "readOnly": true,
+            "type": "integer"
+          },
+          "question_text": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "question_type": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "selected_choice": {
+            "nullable": true,
+            "readOnly": true,
+            "type": "integer"
+          },
+          "text_answer": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "question_text",
+          "question_type",
+          "selected_choice",
+          "text_answer"
+        ],
+        "type": "object"
+      }
+    },
     "ClassQuizAnswerResult": {
       "fields": [
         {
@@ -32455,7 +32580,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -32478,6 +32603,7 @@
           },
           "text_answer": {
             "default": "",
+            "maxLength": 10000,
             "type": "string"
           }
         },
@@ -33358,7 +33484,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 20000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -33406,6 +33532,7 @@
         "properties": {
           "anchor": {},
           "body": {
+            "maxLength": 20000,
             "type": "string"
           },
           "color": {
@@ -33488,7 +33615,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 20000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -33536,6 +33663,7 @@
         "properties": {
           "anchor": {},
           "body": {
+            "maxLength": 20000,
             "type": "string"
           },
           "color": {
@@ -36739,7 +36867,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -36755,6 +36883,7 @@
         "properties": {
           "body": {
             "default": "",
+            "maxLength": 10000,
             "type": "string"
           },
           "classroom": {
@@ -37890,7 +38019,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -37906,7 +38035,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -37922,7 +38051,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -37938,7 +38067,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -37978,15 +38107,19 @@
             "$ref": "#/resources/MistakeEntryCategoryEnum/schema"
           },
           "correct_answer_text": {
+            "maxLength": 5000,
             "type": "string"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "question_text": {
+            "maxLength": 5000,
             "type": "string"
           },
           "student_answer_text": {
+            "maxLength": 5000,
             "type": "string"
           },
           "subject": {
@@ -38043,7 +38176,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": 1,
           "minimum": null,
@@ -38059,7 +38192,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -38075,7 +38208,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -38091,7 +38224,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -38131,16 +38264,20 @@
             "$ref": "#/resources/MistakeEntryCategoryEnum/schema"
           },
           "correct_answer_text": {
+            "maxLength": 5000,
             "type": "string"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "question_text": {
+            "maxLength": 5000,
             "minLength": 1,
             "type": "string"
           },
           "student_answer_text": {
+            "maxLength": 5000,
             "type": "string"
           },
           "subject": {
@@ -38198,7 +38335,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -38232,6 +38369,7 @@
             "$ref": "#/resources/MistakeEntryCategoryEnum/schema"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "topic": {
@@ -42631,7 +42769,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 256,
           "maximum": null,
           "min_length": 10,
           "minimum": null,
@@ -42646,6 +42784,7 @@
       "schema": {
         "properties": {
           "new_password": {
+            "maxLength": 256,
             "minLength": 10,
             "type": "string",
             "writeOnly": true
@@ -42760,7 +42899,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 20000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -42808,6 +42947,7 @@
         "properties": {
           "anchor": {},
           "body": {
+            "maxLength": 20000,
             "type": "string"
           },
           "color": {
@@ -43294,7 +43434,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -43328,6 +43468,7 @@
             "$ref": "#/resources/MistakeEntryCategoryEnum/schema"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "topic": {
@@ -43377,7 +43518,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -43465,6 +43606,7 @@
           },
           "education_context": {},
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -43510,7 +43652,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": 1,
           "minimum": null,
@@ -43568,7 +43710,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -43640,6 +43782,7 @@
             "$ref": "#/resources/StudyPlanDifficultyLevelEnum/schema"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "order": {
@@ -43659,6 +43802,7 @@
             "type": "integer"
           },
           "text": {
+            "maxLength": 5000,
             "minLength": 1,
             "type": "string"
           }
@@ -43689,7 +43833,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -43705,7 +43849,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 500,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -43799,6 +43943,7 @@
       "schema": {
         "properties": {
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "difficulty_level": {
@@ -43822,6 +43967,7 @@
             "type": "string"
           },
           "topic": {
+            "maxLength": 500,
             "type": "string"
           }
         },
@@ -43993,7 +44139,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 2000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -44042,6 +44188,7 @@
             "type": "string"
           },
           "study_goal": {
+            "maxLength": 2000,
             "type": "string"
           }
         },
@@ -44055,7 +44202,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 255,
           "maximum": null,
           "min_length": 1,
           "minimum": null,
@@ -44071,7 +44218,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -44174,6 +44321,7 @@
             "type": "string"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -44181,6 +44329,7 @@
             "type": "string"
           },
           "name": {
+            "maxLength": 255,
             "minLength": 1,
             "type": "string"
           },
@@ -44223,7 +44372,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -44290,6 +44439,7 @@
             "type": "integer"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "project": {
@@ -44384,7 +44534,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -44422,7 +44572,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -44479,12 +44629,14 @@
             "type": "integer"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "difficulty_level": {
             "$ref": "#/resources/StudyPlanDifficultyLevelEnum/schema"
           },
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "status": {
@@ -44522,7 +44674,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -44628,6 +44780,7 @@
       "schema": {
         "properties": {
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "estimated_minutes": {
@@ -44765,7 +44918,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -44926,6 +45079,7 @@
           },
           "education_context": {},
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -45024,7 +45178,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -45185,6 +45339,7 @@
           },
           "education_context": {},
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -45267,7 +45422,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -45355,6 +45510,7 @@
           },
           "education_context": {},
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -45419,7 +45575,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -45507,6 +45663,7 @@
           },
           "education_context": {},
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -47854,7 +48011,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -47870,7 +48027,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 500,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -47979,6 +48136,7 @@
       "schema": {
         "properties": {
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "difficulty_level": {
@@ -48016,6 +48174,7 @@
             "type": "string"
           },
           "topic": {
+            "maxLength": 500,
             "type": "string"
           }
         },
@@ -48984,7 +49143,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -49042,7 +49201,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -49114,6 +49273,7 @@
             "$ref": "#/resources/StudyPlanDifficultyLevelEnum/schema"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "id": {
@@ -49137,6 +49297,7 @@
             "type": "integer"
           },
           "text": {
+            "maxLength": 5000,
             "type": "string"
           }
         },
@@ -49172,7 +49333,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": 1,
           "minimum": null,
@@ -49230,7 +49391,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -49302,6 +49463,7 @@
             "$ref": "#/resources/StudyPlanDifficultyLevelEnum/schema"
           },
           "explanation": {
+            "maxLength": 10000,
             "type": "string"
           },
           "order": {
@@ -49321,6 +49483,7 @@
             "type": "integer"
           },
           "text": {
+            "maxLength": 5000,
             "minLength": 1,
             "type": "string"
           }
@@ -49892,7 +50055,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 256,
           "maximum": null,
           "min_length": 10,
           "minimum": null,
@@ -49933,6 +50096,7 @@
             "type": "string"
           },
           "password": {
+            "maxLength": 256,
             "minLength": 10,
             "type": "string",
             "writeOnly": true
@@ -50058,7 +50222,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 255,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -50074,6 +50238,7 @@
         "properties": {
           "reason": {
             "default": "",
+            "maxLength": 255,
             "type": "string"
           }
         },
@@ -51247,7 +51412,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 2000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -51361,6 +51526,7 @@
             "type": "string"
           },
           "study_goal": {
+            "maxLength": 2000,
             "type": "string"
           },
           "updated_at": {
@@ -51466,7 +51632,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 2000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -51579,6 +51745,7 @@
             "type": "string"
           },
           "study_goal": {
+            "maxLength": 2000,
             "type": "string"
           },
           "updated_at": {
@@ -51654,7 +51821,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 2000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -51703,6 +51870,7 @@
             "type": "string"
           },
           "study_goal": {
+            "maxLength": 2000,
             "type": "string"
           }
         },
@@ -52344,7 +52512,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 255,
           "maximum": null,
           "min_length": 1,
           "minimum": null,
@@ -52360,7 +52528,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -52463,6 +52631,7 @@
             "type": "string"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "icon": {
@@ -52470,6 +52639,7 @@
             "type": "string"
           },
           "name": {
+            "maxLength": 255,
             "minLength": 1,
             "type": "string"
           },
@@ -53202,7 +53372,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 255,
           "maximum": null,
           "min_length": 1,
           "minimum": null,
@@ -53218,7 +53388,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -53301,6 +53471,7 @@
             "type": "integer"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "file": {
@@ -53317,6 +53488,7 @@
             "type": "integer"
           },
           "title": {
+            "maxLength": 255,
             "minLength": 1,
             "type": "string"
           }
@@ -55108,7 +55280,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -55188,7 +55360,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -55249,6 +55421,7 @@
             "type": "integer"
           },
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "difficulty_level": {
@@ -55262,6 +55435,7 @@
             "$ref": "#/resources/StudyPlanGenerationTypeEnum/schema"
           },
           "goal": {
+            "maxLength": 5000,
             "type": "string"
           },
           "project": {
@@ -56362,7 +56536,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 5000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -56446,6 +56620,7 @@
       "schema": {
         "properties": {
           "description": {
+            "maxLength": 5000,
             "type": "string"
           },
           "estimated_minutes": {
@@ -56987,7 +57162,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": null,
           "minimum": null,
@@ -57009,6 +57184,7 @@
             "type": "integer"
           },
           "text_answer": {
+            "maxLength": 10000,
             "nullable": true,
             "type": "string"
           }
@@ -58433,7 +58609,7 @@
           "description": null,
           "enum": null,
           "format": null,
-          "max_length": null,
+          "max_length": 10000,
           "maximum": null,
           "min_length": 1,
           "minimum": null,
@@ -58467,6 +58643,7 @@
             "$ref": "#/resources/SupportTicketCategoryEnum/schema"
           },
           "message": {
+            "maxLength": 10000,
             "minLength": 1,
             "type": "string",
             "writeOnly": true
