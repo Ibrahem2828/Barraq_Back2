@@ -1,6 +1,14 @@
 from django.urls import include, path
 
+from apps.subscriptions import wallet_api
+
 urlpatterns = [
+    path('subscriptions/wallet/', wallet_api.Wallet.as_view()),
+    path('subscriptions/wallet/receipts/', wallet_api.Submit.as_view()),
+    path('admin/payments/', wallet_api.Queue.as_view()),
+    path('admin/payments/export/', wallet_api.Export.as_view()),
+    path('admin/payments/<uuid:pk>/receipt/', wallet_api.Receipt.as_view()),
+    path('admin/payments/<uuid:pk>/decision/', wallet_api.Decision.as_view()),
     path('', include('apps.common.urls')),
     path('', include('apps.users.urls')),
     path('', include('apps.students.urls')),

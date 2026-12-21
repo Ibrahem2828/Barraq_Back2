@@ -12,3 +12,6 @@ requests>=2.32,<3
 celery>=5.6,<5.7
 redis>=6.4,<7
 openpyxl>=3.1,<4
+
+# Private receipt decoding and re-encoding only
+Pillow==13.0.0
