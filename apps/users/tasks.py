@@ -3,7 +3,12 @@ import logging
 from celery import shared_task
 from django.conf import settings
 
-from .emailing import build_otp_email, build_password_reset_email
+from .emailing import (
+    build_otp_email,
+    build_password_reset_email,
+    build_security_notice_email,
+    build_welcome_email,
+)
 from .services import cleanup_expired_pending_registrations
 
 logger = logging.getLogger(__name__)
@@ -41,6 +46,31 @@ def send_password_reset_email(self, email: str, reset_url: str):
 def send_email_otp(self, email: str, code: str):
     try:
         return _dispatch(build_otp_email(email, code, settings.OTP_TTL_MINUTES), kind="otp")
+    except Exception as exc:  # noqa: BLE001 -- any send failure should retry, not crash the worker
+        raise self.retry(exc=exc) from exc
+
+
+@shared_task(bind=True, max_retries=3, retry_backoff=True, retry_jitter=True, name="users.send_welcome_email")
+def send_welcome_email(self, email: str, full_name: str = ""):
+    """Courtesy mail after activation. Never on the critical queue.
+
+    A welcome message that fails must never look like, or delay, a failure of
+    the code the student is waiting for, so this runs on the default queue and
+    the caller does not wait on it.
+    """
+
+    try:
+        return _dispatch(build_welcome_email(email, full_name), kind="welcome")
+    except Exception as exc:  # noqa: BLE001 -- any send failure should retry, not crash the worker
+        raise self.retry(exc=exc) from exc
+
+
+@shared_task(bind=True, max_retries=3, retry_backoff=True, retry_jitter=True, name="users.send_security_notice")
+def send_security_notice(self, email: str, event: str):
+    """Tell the account owner that their password changed, so a theft is visible."""
+
+    try:
+        return _dispatch(build_security_notice_email(email, event), kind="security_notice")
     except Exception as exc:  # noqa: BLE001 -- any send failure should retry, not crash the worker
         raise self.retry(exc=exc) from exc
 

@@ -18,6 +18,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.common.throttling import ClientIPScopedRateThrottle
 
+from .emailing import PASSWORD_CHANGED, PASSWORD_RESET_COMPLETED
 from .exceptions import RegistrationDeliveryUnavailable, RegistrationValidationError
 from .serializers import (
     ChangePasswordSerializer,
@@ -43,7 +44,12 @@ from .services import (
     verify_email_otp,
     verify_pending_registration,
 )
-from .tasks import send_email_otp, send_password_reset_email
+from .tasks import (
+    send_email_otp,
+    send_password_reset_email,
+    send_security_notice,
+    send_welcome_email,
+)
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -82,6 +88,22 @@ def _enqueue_otp(email: str, code: str | None) -> None:
     except Exception:  # noqa: BLE001 -- broker failures are safe, retryable client failures
         logger.warning('registration_otp_enqueue_failed')
         raise RegistrationDeliveryUnavailable() from None
+
+
+def _enqueue_courtesy(task, *args, kind: str) -> None:
+    """Queue a non-critical message without ever failing the request that caused it.
+
+    A welcome note or a security notice is a side effect of an action that has
+    already succeeded and been committed. If the broker is down, the student
+    must still get their account and their 200: swallowing the error here is
+    the difference between "we could not post you a receipt" and "your password
+    change failed". Nothing identifying is logged.
+    """
+
+    try:
+        task.delay(*args)
+    except Exception:  # noqa: BLE001 -- broker outage must not undo a committed action
+        logger.warning('%s_enqueue_failed', kind)
 
 
 @extend_schema(tags=["Auth"], request=RegisterSerializer, responses={201: RegisterResponseSerializer})
@@ -192,6 +214,7 @@ class ChangePasswordView(APIView):
             # every refresh token is revoked and this device re-authenticates
             # once its short-lived access token expires.
             revoke_user_sessions(request.user, keep_refresh=serializer.validated_data.get("refresh"))
+        _enqueue_courtesy(send_security_notice, request.user.email, PASSWORD_CHANGED, kind="security_notice")
         return Response({"message": "Password changed successfully."})
 
 
@@ -262,6 +285,7 @@ class VerifyEmailOTPView(APIView):
                 ) from error
             user = User.objects.get(pk=legacy_user.pk)
 
+        _enqueue_courtesy(send_welcome_email, user.email, user.full_name, kind="welcome_email")
         token = CustomTokenObtainPairSerializer.get_token(user)
         return Response(
             {
@@ -362,4 +386,5 @@ class PasswordResetConfirmView(APIView):
             # A reset implies the old credential may be compromised: revoke
             # every outstanding refresh token for this user.
             revoke_user_sessions(user)
+        _enqueue_courtesy(send_security_notice, user.email, PASSWORD_RESET_COMPLETED, kind="security_notice")
         return Response({"message": "Password reset successfully."})
