@@ -72,6 +72,45 @@ def _build_error_payload(message, errors=None, code=None, extra=None, request_id
     return payload
 
 
+def first_validation_message(data, _depth=0):
+    """The first human-readable message inside a DRF validation payload.
+
+    The envelope used to report a flat ``Validation error`` for every 400,
+    so a client that shows ``message`` told the user nothing: the real
+    reason ("this password is too common") sat under ``errors`` and the
+    web form rendered a generic "check what you entered" instead.
+
+    Object-level errors win over field errors, matching how DRF orders
+    them. ``errors`` keeps the full field mapping, so a client can still
+    highlight the offending input; this only gives it something true to
+    say when it shows a single line. Returns ``None`` when the payload
+    carries no usable string.
+    """
+
+    if _depth > 4:
+        return None
+    if isinstance(data, str):
+        text = data.strip()
+        return text or None
+    if isinstance(data, Mapping):
+        keys = list(data)
+        for preferred in ('non_field_errors', 'detail'):
+            if preferred in keys:
+                keys.remove(preferred)
+                keys.insert(0, preferred)
+        for key in keys:
+            found = first_validation_message(data[key], _depth + 1)
+            if found:
+                return found
+        return None
+    if isinstance(data, (list, tuple)):
+        for item in data:
+            found = first_validation_message(item, _depth + 1)
+            if found:
+                return found
+    return None
+
+
 def custom_exception_handler(exc, context):
     response = exception_handler(exc, context)
     request_id = getattr(context.get('request'), 'request_id', None)
@@ -102,7 +141,10 @@ def custom_exception_handler(exc, context):
 
         if is_validation_error:
             payload = _build_error_payload(
-                message=DEFAULT_ERROR_MESSAGES[status.HTTP_400_BAD_REQUEST],
+                message=(
+                    first_validation_message(data)
+                    or DEFAULT_ERROR_MESSAGES[status.HTTP_400_BAD_REQUEST]
+                ),
                 errors=data,
                 code=code,
                 request_id=request_id,

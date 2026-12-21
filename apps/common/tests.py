@@ -584,3 +584,51 @@ class NativeAppCorsTests(APITestCase):
         response = self.client.get('/api/health/', HTTP_ORIGIN='https://evil.example')
 
         self.assertNotIn('access-control-allow-origin', response)
+
+
+class ValidationMessageTests(SimpleTestCase):
+    """A 400 must tell the client what is actually wrong.
+
+    The envelope reported a flat ``Validation error`` for every rejection,
+    so the web form could only say "check what you entered" while the real
+    reason sat unread under ``errors``.
+    """
+
+    def _handle(self, detail):
+        from rest_framework.exceptions import ValidationError
+
+        from apps.common.exceptions import custom_exception_handler
+
+        return custom_exception_handler(ValidationError(detail), {'request': None})
+
+    def test_a_field_error_reaches_the_message(self):
+        response = self._handle({'password': ['كلمة المرور هذه شائعة جداً.']})
+        self.assertEqual(response.data['message'], 'كلمة المرور هذه شائعة جداً.')
+
+    def test_the_field_mapping_is_still_there_for_the_form(self):
+        response = self._handle({'password': ['كلمة المرور هذه شائعة جداً.']})
+        self.assertEqual(response.data['errors']['password'], ['كلمة المرور هذه شائعة جداً.'])
+        self.assertEqual(response.data['code'], 'validation_error')
+        self.assertIs(response.data['success'], False)
+
+    def test_an_object_level_error_wins_over_a_field_error(self):
+        response = self._handle(
+            {'email': ['field level'], 'non_field_errors': ['object level']}
+        )
+        self.assertEqual(response.data['message'], 'object level')
+
+    def test_a_nested_serializer_error_is_found(self):
+        response = self._handle({'profile': {'city': ['مدينة غير معروفة.']}})
+        self.assertEqual(response.data['message'], 'مدينة غير معروفة.')
+
+    def test_an_empty_payload_falls_back_to_the_generic_message(self):
+        from apps.common.exceptions import first_validation_message
+
+        self.assertIsNone(first_validation_message({}))
+        self.assertIsNone(first_validation_message({'a': ['   ']}))
+
+    def test_it_does_not_recurse_forever(self):
+        from apps.common.exceptions import first_validation_message
+
+        deep = {'a': {'b': {'c': {'d': {'e': {'f': ['too deep']}}}}}}
+        self.assertIsNone(first_validation_message(deep))
