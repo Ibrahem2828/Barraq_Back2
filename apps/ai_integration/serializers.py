@@ -142,11 +142,17 @@ class AIJobSerializer(serializers.ModelSerializer):
     # progress_percent as a constant 0 because its own percentages were
     # synthetic, so a number here would be invented twice over.
     progress_stage = serializers.SerializerMethodField()
+    # The AI service reports, per job, what it could not honour: a unit the
+    # learner named that the source does not contain, free-text instructions
+    # Khota ignored, flashcards the grounding check dropped. They arrive inside
+    # metadata.warnings and were only ever stored in the service_metadata blob,
+    # where neither the learner nor an admin would find them.
+    warnings = serializers.SerializerMethodField()
 
     class Meta:
         model = AIJob
         fields = (
-            'public_id', 'character', 'task_type', 'status', 'progress_stage',
+            'public_id', 'character', 'task_type', 'status', 'progress_stage', 'warnings',
             'source', 'collection', 'subject',
             'project', 'contract_version', 'request_id',
             'external_job_id', 'input_payload', 'parameters', 'result_payload', 'result_type',
@@ -163,6 +169,15 @@ class AIJobSerializer(serializers.ModelSerializer):
         from .services import public_progress_stage
 
         return public_progress_stage(obj)
+
+    @extend_schema_field(serializers.ListField(child=serializers.CharField()))
+    def get_warnings(self, obj):
+        webhook = obj.service_metadata.get('webhook') if isinstance(obj.service_metadata, dict) else None
+        raw = webhook.get('warnings') if isinstance(webhook, dict) else None
+        # Machine-readable tokens ("requested_unit_not_found: ...",
+        # "learner_instructions_ignored", "flashcards_dropped: 2"); the client
+        # decides how to word them. Bounded because this is service input.
+        return [str(item)[:200] for item in raw[:20]] if isinstance(raw, list) else []
 
 
 class AIFeedbackSerializer(serializers.ModelSerializer):
