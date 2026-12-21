@@ -84,6 +84,11 @@ class OpenAPISurfaceTests(TestCase):
         # Shared Library (staff: list, create, retrieve, update, delete,
         # download; students: list, retrieve, download, use); then 151 for
         # six student-engagement apps (desk, mistakes notebook, class work,
-        # study buddies, journey, knowledge square).
+        # study buddies, journey, knowledge square); then 10 for the credit
+        # wallet and admin insights (student wallet read/welcome-claim and
+        # Sham Cash receipt submission; admin payment queue, receipt preview,
+        # decision and export; admin insights overview, student list and
+        # student profile); then 2 for reading and setting the global token
+        # policy (the welcome grant and the per-job ceiling).
         # Pinned so a new endpoint cannot quietly skip this sweep.
-        self.assertEqual(exercised, 411)
+        self.assertEqual(exercised, 423)

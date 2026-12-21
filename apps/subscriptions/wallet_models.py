@@ -70,22 +70,69 @@ class TokenHold(models.Model):
         ]
 
 
+class TokenPolicy(models.Model):
+    """The token numbers an admin sets from the dashboard. Exactly one row.
+
+    These were a constant in code (``WELCOME = 45000``, pinned by this module's
+    own check constraint) and an environment variable (``max_job_tokens``), so
+    changing either meant a deploy. The database still refuses a nonsensical
+    value; what it no longer does is fix *which* value is correct, because that
+    is a business decision and it now lives in a row an admin edits, through a
+    permissioned and audit-logged endpoint.
+    """
+
+    SINGLETON = 1
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=SINGLETON, editable=False)
+    #: One-time grant when a student claims their welcome balance.
+    welcome_tokens = models.PositiveBigIntegerField(default=45000)
+    #: Ceiling held per AI job before it runs. A job may not spend beyond it.
+    max_job_tokens = models.PositiveIntegerField(default=60000)
+    updated = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, related_name="+", on_delete=models.PROTECT, null=True, blank=True
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1), name="token_policy_singleton"),
+            # The ceiling must be able to cover a real job, and must not be so
+            # large that one job can drain any balance: the same 1..10**8 band
+            # the environment-variable form was validated against.
+            models.CheckConstraint(
+                condition=Q(max_job_tokens__gte=1, max_job_tokens__lte=10**8), name="token_policy_job_ceiling"
+            ),
+        ]
+
+
 class TokenEntry(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     delta = models.BigIntegerField()
     kind = models.CharField(max_length=12)
     payment = models.OneToOneField(CashPayment, on_delete=models.PROTECT, null=True)
     hold = models.OneToOneField(TokenHold, on_delete=models.PROTECT, null=True)
+    #: Plan grants only: "<subscription pk>:<period start>". It is what makes a
+    #: periodic grant idempotent, in place of the once-per-user rule that
+    #: guards the welcome grant.
+    grant_key = models.CharField(max_length=160, blank=True, default="")
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["owner"], condition=Q(kind="welcome"), name="welcome_once_per_user"),
+            models.UniqueConstraint(
+                fields=["owner", "grant_key"], condition=Q(kind="plan"), name="plan_grant_once_per_period"
+            ),
             models.CheckConstraint(
                 condition=(
-                    Q(kind="welcome", delta=45000, payment__isnull=True, hold__isnull=True)
-                    | Q(kind="cash", delta__gt=0, payment__isnull=False, hold__isnull=True)
-                    | Q(kind="usage", delta__lt=0, hold__isnull=False, payment__isnull=True)
+                    # The welcome amount is no longer pinned here: it is read
+                    # from TokenPolicy. What the database still guarantees is
+                    # that a grant is positive, carries no payment or hold, and
+                    # happens once -- the unique constraint above.
+                    Q(kind="welcome", delta__gt=0, payment__isnull=True, hold__isnull=True, grant_key="")
+                    | (Q(kind="plan", delta__gt=0, payment__isnull=True, hold__isnull=True) & ~Q(grant_key=""))
+                    | Q(kind="cash", delta__gt=0, payment__isnull=False, hold__isnull=True, grant_key="")
+                    | Q(kind="usage", delta__lt=0, hold__isnull=False, payment__isnull=True, grant_key="")
                 ),
                 name="token_source_valid",
             ),

@@ -12,7 +12,7 @@ from apps.ai_integration.models import AIFeedback, AIJob
 from apps.organizations.models import AdminRoleScope
 from apps.students.models import StudentProfile
 from apps.subscriptions import wallet
-from apps.subscriptions.models import TokenEntry
+from apps.subscriptions.models import TokenEntry, TokenPolicy
 from apps.subscriptions.test_wallet import CFG, image, proof
 from apps.summaries.models import Summary
 from apps.support.models import SupportTicket
@@ -209,12 +209,15 @@ class InsightsTests(APITestCase):
 
     def test_low_excludes_unopened_wallet_and_accounts_for_holds(self):
         wallet.welcome(self.user)
-        with override_settings(TOKEN_WALLET={**CFG, "max_job_tokens": 30000}):
-            self.assertEqual(self.get()["cash"]["low_now"], 0)
-            wallet.reserve(self.job())
-            self.assertEqual(self.get()["cash"]["low_now"], 1)
-            self.assertEqual(self.get(DIRECTORY, segment="low")["items"][0]["id"], self.user.pk)
-            self.assertEqual(self.get(self.detail)["cash"]["available"], 15000)
+        # The per-job ceiling is the TokenPolicy row now, not TOKEN_WALLET:
+        # overriding the setting here would no longer move it, which is the
+        # point -- a deploy must not undo what an admin set.
+        TokenPolicy.objects.filter(pk=TokenPolicy.SINGLETON).update(max_job_tokens=30000)
+        self.assertEqual(self.get()["cash"]["low_now"], 0)
+        wallet.reserve(self.job())
+        self.assertEqual(self.get()["cash"]["low_now"], 1)
+        self.assertEqual(self.get(DIRECTORY, segment="low")["items"][0]["id"], self.user.pk)
+        self.assertEqual(self.get(self.detail)["cash"]["available"], 15000)
         with override_settings(TOKEN_WALLET={}):
             self.assertIsNone(self.get()["cash"])
 

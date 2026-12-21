@@ -95,6 +95,7 @@ DEFAULT_PERMISSIONS = [
     ('subscription_plans.create', 'Subscriptions', 'Create subscription plans'),
     ('subscription_plans.update', 'Subscriptions', 'Update subscription plans'),
     ('subscription_plans.delete', 'Subscriptions', 'Delete subscription plans'),
+    ('tokens.configure', 'Payments', 'Set the welcome token grant and the per-job token ceiling'),
 ]
 
 DEFAULT_ROLES = {
@@ -235,6 +236,7 @@ DEFAULT_ROLES = {
             'subscriptions.update',
             'subscriptions.activate',
             'subscription_plans.view',
+            'tokens.configure',
         ],
     },
     'analyst': {

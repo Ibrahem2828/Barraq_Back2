@@ -272,6 +272,13 @@
             "format": "date-time",
             "readOnly": true,
             "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true,
+            "type": "array"
           }
         },
         "required": [
@@ -308,7 +315,8 @@
           "subject",
           "submitted_at",
           "task_type",
-          "updated_at"
+          "updated_at",
+          "warnings"
         ],
         "type": "object"
       },
@@ -8846,6 +8854,28 @@
             "maximum": 2147483647,
             "minimum": 0,
             "type": "integer"
+          },
+          "tokens_per_period": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PatchedTokenPolicyRequest": {
+        "properties": {
+          "max_job_tokens": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "welcome_tokens": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "type": "object"
@@ -9345,6 +9375,12 @@
           },
           "sort_order": {
             "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tokens_per_period": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -12995,6 +13031,12 @@
             "minimum": 0,
             "type": "integer"
           },
+          "tokens_per_period": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
           "updated_at": {
             "format": "date-time",
             "readOnly": true,
@@ -13048,6 +13090,12 @@
           },
           "sort_order": {
             "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tokens_per_period": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -13175,6 +13223,9 @@
           "key_points": {
             "readOnly": true
           },
+          "limitations": {
+            "readOnly": true
+          },
           "project": {
             "format": "uuid",
             "readOnly": true,
@@ -13221,6 +13272,7 @@
           "id",
           "important_terms",
           "key_points",
+          "limitations",
           "project",
           "quality_score",
           "review_questions",
@@ -13715,6 +13767,36 @@
           "plan",
           "task_date",
           "title"
+        ],
+        "type": "object"
+      },
+      "TokenPolicy": {
+        "properties": {
+          "max_job_tokens": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "updated": {
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "updated_by_email": {
+            "format": "email",
+            "readOnly": true,
+            "type": "string"
+          },
+          "welcome_tokens": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "updated",
+          "updated_by_email"
         ],
         "type": "object"
       },
@@ -18414,6 +18496,191 @@
         ]
       }
     },
+    "/api/v1/admin/insights/": {
+      "get": {
+        "description": "Global analytics. Amounts are decimal strings by currency. Unsupported metrics are null.",
+        "operationId": "v1_admin_insights_retrieve",
+        "parameters": [
+          {
+            "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/admin/insights/students/": {
+      "get": {
+        "description": "Audited, scoped student directory.",
+        "operationId": "v1_admin_insights_students_retrieve",
+        "parameters": [
+          {
+            "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One-based page, 20 rows per page.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "segment",
+            "schema": {
+              "enum": [
+                "active",
+                "all",
+                "inactive",
+                "low"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "student",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/admin/insights/students/{id}/profile/": {
+      "get": {
+        "description": "Audited student summary and paginated event metadata without content.",
+        "operationId": "v1_admin_insights_students_profile_retrieve",
+        "parameters": [
+          {
+            "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "One-based page, 20 rows per page.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      }
+    },
     "/api/v1/admin/invitations/": {
       "get": {
         "description": "Base for every organization-scoped admin resource.\n\nList and retrieve only. Writes are declared per resource, as explicit\nmethods, because each one has to re-resolve its target through the\ncaller's scope -- a generic `create` would take the organization from\nthe request body, which is the single most common way a tenant boundary\nis crossed. Invitations and join requests get no create route at all.\n\nScope is applied in `get_queryset`, so list, retrieve, update, destroy and\nany custom action all inherit it from one place. A detail route that\nforgets to re-check is the classic tenant leak -- it only shows up when\nsomeone tries a neighbour's id, which is to say, in production.",
@@ -20067,6 +20334,178 @@
         ],
         "tags": [
           "Admin Dashboard"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/": {
+      "get": {
+        "operationId": "v1_admin_payments_retrieve",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "enum": [
+                "credited",
+                "pending",
+                "rejected"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/export/": {
+      "get": {
+        "description": "Separate global payments.export grant required.",
+        "operationId": "v1_admin_payments_export_retrieve",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/{id}/decision/": {
+      "post": {
+        "description": "Confirm an independently verified transfer or reject with a reason.",
+        "operationId": "v1_admin_payments_decision_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {},
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "additionalProperties": {},
+                "type": "object"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "additionalProperties": {},
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/{id}/receipt/": {
+      "get": {
+        "description": "Audited private JPEG preview.",
+        "operationId": "v1_admin_payments_receipt_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
         ]
       }
     },
@@ -22066,6 +22505,75 @@
         ],
         "tags": [
           "Admin System"
+        ]
+      }
+    },
+    "/api/v1/admin/token-policy/": {
+      "get": {
+        "description": "Read the global token policy.",
+        "operationId": "v1_admin_token_policy_retrieve",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPolicy"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      },
+      "patch": {
+        "description": "Set the welcome grant and the per-job token ceiling.",
+        "operationId": "v1_admin_token_policy_partial_update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedTokenPolicyRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedTokenPolicyRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedTokenPolicyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPolicy"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
         ]
       }
     },

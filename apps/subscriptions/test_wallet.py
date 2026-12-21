@@ -342,6 +342,48 @@ class WalletTests(TransactionTestCase):
         )
         self.assertEqual(SettlementClaim.objects.count(), 3)
 
+    def test_review_queue_duplicate_flags_match_single_form_in_constant_queries(self):
+        from .activation import activate_paid_subscription
+        from .models import SubscriptionPlan
+
+        plan = SubscriptionPlan.objects.create(code="queue-paid", name="Queue", billing_interval="monthly", price=1)
+        activate_paid_subscription(
+            self.two, plan, payment_method="mobile_wallet", payment_reference="LEG-777", actor=self.staff
+        )
+        batch = [
+            self.send(self.one, "AAA111", "red"),
+            self.send(self.two, "AAA111", "blue"),  # same transfer reference, different file
+            self.send(self.one, "BBB222", "red"),  # same file as the first
+            self.send(self.two, "CCC333", "green"),  # nothing in common
+            self.send(self.one, "LEG777", "yellow"),  # reference already used by a subscription activation
+        ]
+        flags = wallet.duplicates_many(batch)
+        for pay in batch:
+            self.assertEqual(flags[pay.pk], wallet.duplicates(pay), pay.reference)
+        self.assertEqual(
+            [flags[pay.pk] for pay in batch],
+            [
+                {"same_file": True, "same_reference": True},
+                {"same_file": False, "same_reference": True},
+                {"same_file": True, "same_reference": False},
+                {"same_file": False, "same_reference": False},
+                {"same_file": False, "same_reference": True},
+            ],
+        )
+        # The queue used to cost three queries per row. It is three per page.
+        with self.assertNumQueries(3):
+            wallet.duplicates_many(batch)
+        with self.assertNumQueries(3):
+            wallet.duplicates_many(batch[:1])
+        self.assertEqual(wallet.duplicates_many([]), {})
+        # The endpoint reports exactly what the single-payment form reports.
+        items = self.client_for(self.staff).get(ADMIN).json()["data"]["items"]
+        self.assertEqual(len(items), len(batch))
+        by_id = {str(pay.pk): pay for pay in batch}
+        for item in items:
+            expected = wallet.duplicates(by_id[item["id"]])
+            self.assertEqual((item["same_file"], item["same_reference"]), (expected["same_file"], expected["same_reference"]))
+
     def test_reject_card_like_references(self):
         from .exceptions import SubscriptionError
 

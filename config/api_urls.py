@@ -1,9 +1,10 @@
 from django.urls import include, path
 
-from apps.subscriptions import wallet_api
+from apps.subscriptions import token_policy_api, wallet_api
 
 urlpatterns = [
     path('subscriptions/wallet/', wallet_api.Wallet.as_view()),
+    path('admin/token-policy/', token_policy_api.AdminTokenPolicyView.as_view()),
     path('subscriptions/wallet/receipts/', wallet_api.Submit.as_view()),
     path('admin/payments/', wallet_api.Queue.as_view()),
     path('admin/payments/export/', wallet_api.Export.as_view()),
