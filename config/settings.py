@@ -561,6 +561,9 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Baraq <no-reply@baraqapp
 EMAIL_REPLY_TO = env("EMAIL_REPLY_TO", default="")
 # Domain used in Message-ID headers (a domain Baraq owns, not the container hostname).
 EMAIL_MESSAGE_ID_DOMAIN = env("EMAIL_MESSAGE_ID_DOMAIN", default="baraqapp.com")
+EMAIL_LOGO_URL = env("EMAIL_LOGO_URL", default="")
+if EMAIL_LOGO_URL and not EMAIL_LOGO_URL.lower().startswith("https://"):
+    raise ImproperlyConfigured("EMAIL_LOGO_URL must be an absolute HTTPS URL.")
 FRONTEND_PASSWORD_RESET_URL = env("FRONTEND_PASSWORD_RESET_URL", default="baraq://reset-password")
 PASSWORD_RESET_TIMEOUT = env.int("PASSWORD_RESET_TIMEOUT", default=3600)
 
