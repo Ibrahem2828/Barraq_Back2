@@ -19,7 +19,12 @@ class Summary(BaseModel):
     important_terms = models.JSONField(default=list, blank=True)
     covered_topics = models.JSONField(default=list, blank=True)
     review_questions = models.JSONField(default=list, blank=True)
-    # [{front, back}] from Kholasa; previously dropped.
+    # What the summary does NOT cover, in the model's own words. Shown to the
+    # learner so a thin source reads as a thin source.
+    limitations = models.JSONField(default=list, blank=True)
+    # [{front, back, source_references}] from Kholasa; source_references are
+    # 1-based indexes into source_references below, so a card can show the page
+    # it came from.
     flashcards = models.JSONField(default=list, blank=True)
     source_references = models.JSONField(default=list, blank=True)
     quality_score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)

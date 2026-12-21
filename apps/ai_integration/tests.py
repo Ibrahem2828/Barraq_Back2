@@ -1026,7 +1026,13 @@ class CharacterMaterializationContractTests(APITestCase):
         })
 
         summary = Summary.objects.get(ai_job=job)
-        self.assertEqual(summary.flashcards, [{'front': 'كم مرحلة في بروتوكول التحقق؟', 'back': 'سبع مراحل مستقلة'}])
+        self.assertEqual(summary.flashcards, [{
+            'front': 'كم مرحلة في بروتوكول التحقق؟',
+            'back': 'سبع مراحل مستقلة',
+            # 1-based into source_references below, so the card can be shown
+            # with the page or section it was grounded against.
+            'source_references': [1],
+        }])
         self.assertIn('سبع مراحل', summary.short_summary)
         self.assertIn('سبع مراحل', summary.detailed_summary)
         self.assertEqual(summary.source_references[0]['source_id'], str(self.source.id))

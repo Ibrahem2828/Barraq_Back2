@@ -350,15 +350,39 @@ def materialize_rasheed(job, data):
     return "recommendation", str(recommendation.id)
 
 
-def _flashcards(value):
-    """Front/back pairs only; anything else from the AI result is dropped."""
+def _citation_indexes(value, citation_count):
+    """1-based indexes into the same result's `citations`, verified to resolve.
+
+    Baraq_AI sends them as `source_references` (app/schemas/kholasa.py:
+    Flashcard) and its grounding check already rejects a card whose references
+    fall outside the evidence list -- but an index that does not resolve here
+    would render as a page link to nothing, which is worse for a learner than
+    a card with no reference at all. So the bound is re-checked against what
+    this row actually stores, and anything else is dropped.
+    """
+    indexes = []
+    for item in value if isinstance(value, list) else []:
+        # bool is a subclass of int; True must not become reference 1.
+        if isinstance(item, bool) or not isinstance(item, int):
+            continue
+        if 1 <= item <= citation_count and item not in indexes:
+            indexes.append(item)
+    return indexes[:5]
+
+
+def _flashcards(value, citation_count=0):
+    """Front/back pairs, each keeping the citations it was grounded against."""
     cards = []
     for item in value if isinstance(value, list) else []:
         if not isinstance(item, dict):
             continue
         front, back = str(item.get("front") or "").strip(), str(item.get("back") or "").strip()
         if front and back:
-            cards.append({"front": front[:700], "back": back[:1200]})
+            cards.append({
+                "front": front[:700],
+                "back": back[:1200],
+                "source_references": _citation_indexes(item.get("source_references"), citation_count),
+            })
     return cards[:50]
 
 
@@ -374,6 +398,13 @@ def materialize_kholasa(job, data):
     important_terms = _text_list(data, "important_terms")
     covered_topics = _text_list(data, "covered_topics")
     review_questions = _text_list(data, "review_questions")
+    # What the model says it could not cover. Generated and paid for on every
+    # summary, previously discarded here, so a learner had no way to tell a
+    # thin source from a complete one.
+    limitations = _text_list(data, "limitations")
+    citations = data.get("citations") or data.get("source_references") or []
+    if not isinstance(citations, list):
+        citations = []
     summary = Summary.objects.create(
         user=job.user,
         project=job.project,
@@ -387,8 +418,9 @@ def materialize_kholasa(job, data):
         important_terms=important_terms,
         covered_topics=covered_topics,
         review_questions=review_questions,
-        flashcards=_flashcards(data.get("flashcards")),
-        source_references=data.get("citations") or data.get("source_references") or [],
+        limitations=limitations,
+        flashcards=_flashcards(data.get("flashcards"), len(citations)),
+        source_references=citations,
         quality_score=data.get("quality_score"),
     )
     return "summary", str(summary.id)
