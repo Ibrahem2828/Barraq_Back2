@@ -34,6 +34,11 @@ class SubscriptionPlan(BaseModel):
     )
     features = models.JSONField(default=dict, blank=True)
     limits = models.JSONField(default=dict, blank=True)
+    # The token credit this plan grants once per billing period, on top of the
+    # per-character request caps in `limits`. The two measure different things:
+    # a request cap counts calls, this counts what those calls actually cost.
+    # 0 means the plan grants no tokens -- not that it is unlimited.
+    tokens_per_period = models.PositiveBigIntegerField(default=0)
     is_active = models.BooleanField(default=True)
     is_public = models.BooleanField(default=True)
     sort_order = models.PositiveIntegerField(default=0)
@@ -305,4 +310,10 @@ class SubscriptionEvent(models.Model):
     def __str__(self):
         return f'{self.event_type} - {self.user.email}'
 
-from .wallet_models import CashPayment, SettlementClaim, TokenEntry, TokenHold  # noqa: E402,F401
+from .wallet_models import (  # noqa: E402,F401
+    CashPayment,
+    SettlementClaim,
+    TokenEntry,
+    TokenHold,
+    TokenPolicy,
+)

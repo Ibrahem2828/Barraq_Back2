@@ -14,11 +14,11 @@ from rest_framework.views import APIView
 
 from apps.admin_dashboard.services import log_admin_action
 
-from . import wallet
+from . import token_policy, wallet
 from .models import CashPayment, TokenEntry
 
 
-def row(payment, admin=False):
+def row(payment, admin=False, flags=None):
     data = {
         "id": str(payment.pk),
         "reference": payment.reference,
@@ -34,12 +34,23 @@ def row(payment, admin=False):
     }
     if admin:
         data.update(
-            wallet.duplicates(payment),
+            wallet.duplicates(payment) if flags is None else flags,
             owner=payment.owner_id,
             reviewer=payment.reviewer_id,
             duplicate_ack=payment.duplicate_ack,
         )
     return data
+
+
+def plan_tokens(user):
+    """What this student's current plan grants each period, for the app to show.
+
+    Read-only: the grant itself is made when the plan or the period changes
+    (subscriptions/token_policy.py), never by looking at the wallet.
+    """
+    from .services import get_user_plan
+
+    return int(getattr(get_user_plan(user), "tokens_per_period", 0) or 0)
 
 
 def page(request):
@@ -78,7 +89,8 @@ class Wallet(Private):
                 **wallet.balances(user),
                 packages=offers,
                 instructions=wallet.config()["instructions"] if offers else "",
-                welcome=wallet.WELCOME,
+                welcome=token_policy.welcome_tokens(),
+                plan_tokens_per_period=plan_tokens(user),
                 claimed=TokenEntry.objects.filter(owner=user, kind="welcome").exists(),
                 entries=ledger[:20],
                 payments=[row(p) for p in payments[:20]],
@@ -135,7 +147,9 @@ class Queue(Private):
         rows = list(
             CashPayment.objects.filter(state=state).defer("preview").order_by("created", "pk")[start : start + 21]
         )
-        return Response({"items": [row(p, True) for p in rows[:20]], "more": len(rows) > 20})
+        shown = rows[:20]
+        flags = wallet.duplicates_many(shown)
+        return Response({"items": [row(p, True, flags[p.pk]) for p in shown], "more": len(rows) > 20})
 
 
 class Receipt(Private):

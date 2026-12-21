@@ -34,7 +34,7 @@ from apps.ai_integration.models import AIFeedback, AIJob, AIJobDispatchOutbox
 from apps.desk.models import FocusSession
 from apps.organizations.scope import has_global_scope
 from apps.study_plans.models import StudyPlan, StudyPlanProgressLog
-from apps.subscriptions import wallet
+from apps.subscriptions import token_policy, wallet
 from apps.subscriptions.constants import FREE_PLAN_CODE
 from apps.subscriptions.models import CashPayment, SubscriptionActivation, TokenEntry, TokenHold
 from apps.summaries.models import Summary
@@ -94,10 +94,14 @@ def financial(actor):
 
 
 def threshold():
-    limit = wallet.config().get("max_job_tokens")
-    if wallet.config().get("meter") == "input_plus_output_v1" and type(limit) is int and 1 <= limit <= 10**8:
-        return limit
-    return None
+    """What a student needs to afford one more job: the same number reserve()
+    holds, so "low" here and "refused" there cannot drift apart. It is the
+    TokenPolicy row now, not TOKEN_WALLET; the meter is still a deployment
+    concern and stays in config()."""
+    if wallet.config().get("meter") != "input_plus_output_v1":
+        return None
+    limit = token_policy.max_job_tokens()
+    return limit if 1 <= limit <= 10**8 else None
 
 
 def low_credit(qs):

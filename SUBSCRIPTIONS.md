@@ -8,6 +8,8 @@ Phase Admin-2 adds an internal subscription system. It does not integrate Stripe
 - `UserSubscription`: one current subscription per user.
 - `SubscriptionUsage`: monthly usage counters.
 - `SubscriptionEvent`: local subscription lifecycle events.
+- `TokenPolicy`: one row, the two global token numbers an admin sets from the dashboard.
+- `TokenEntry` / `TokenHold` / `CashPayment`: the token wallet ledger (see "Token credits" below).
 
 Every user should have a Free subscription. Services still fall back to Free if a subscription row is missing.
 
@@ -17,6 +19,50 @@ Every user should have a Free subscription. Services still fall back to Free if 
 - `premium`: 50 collections, 500 sources, 50 MB per file, 5000 MB storage, all characters enabled.
 - `pro`: higher individual limits for intensive use, all characters enabled.
 - `school`: institutional custom plan with very high limits, hidden from public plan listing by default.
+
+## Token credits
+
+A plan limits requests; the wallet meters what those requests cost. The two
+are separate on purpose, and both apply.
+
+- `SubscriptionPlan.tokens_per_period`: the token credit the plan grants, once
+  per calendar month, to whoever is on it. `0` means the plan grants no
+  tokens -- it does not mean unlimited.
+- `TokenPolicy.welcome_tokens`: the one-time grant a student claims at
+  `POST /api/v1/subscriptions/wallet/`. `0` means no welcome grant is on offer
+  and the claim is refused.
+- `TokenPolicy.max_job_tokens`: the ceiling held against the balance before an
+  AI job runs, and the most one job may spend.
+
+All three are set from the dashboard, not from a deploy:
+
+| number | endpoint | permission |
+|---|---|---|
+| `tokens_per_period` | `PATCH /api/v1/admin/subscription-plans/{id}/` | `subscription_plans.update` |
+| `welcome_tokens`, `max_job_tokens` | `PATCH /api/v1/admin/token-policy/` | `tokens.configure` |
+
+Notes that matter when changing them:
+
+- **Grants are per calendar month, keyed on `(subscription, YYYY-MM)`.** A plan
+  change resets `current_period_start`, so keying on that date would pay out
+  again for every change on a new day. Upgrading mid-month therefore grants
+  nothing further until the next month; credit the difference by hand if that
+  is wrong for a given student.
+- **Raising `welcome_tokens` does not top up students who already claimed.**
+  One welcome entry per user, enforced by a unique constraint.
+- **Nothing is granted while the wallet is switched off** (`TOKEN_WALLET`
+  `enabled` is not `True`), because `reserve()` and `settle()` are inert then
+  and the balance would be a number nobody can spend.
+- `max_job_tokens` was `TOKEN_WALLET["max_job_tokens"]`. The row is seeded from
+  it on first use and the environment is ignored from then on, so a deploy
+  cannot undo an admin's change.
+- A plan's `tokens_per_period` is seeded once by `bootstrap_baraq`, from the
+  plan's own `max_ai_requests_per_month` priced at `TOKENS_PER_AI_REQUEST_SEED`
+  (6,500 tokens a call, measured 2026-12-21 in
+  `docs/audits/2026-12-21-ai-skills-and-ingestion`). Re-running bootstrap does
+  not overwrite it.
+- Every change to `TokenPolicy` is written to the audit log as
+  `token_policy.update`, with the before and after values.
 
 ## Enforcement
 
@@ -43,6 +89,7 @@ Both require normal JWT authentication and only expose the current user context.
 - `GET /api/admin/user-subscriptions/`
 - `GET|PATCH /api/admin/user-subscriptions/{id}/`
 - `POST /api/admin/users/{id}/activate-subscription/` (the only way to grant a paid plan)
+- `GET|PATCH /api/v1/admin/token-policy/` (permission `tokens.configure`)
 - `GET /api/admin/subscription-activations/` and `/{id}/` (read-only ledger)
 - `POST /api/admin/users/{id}/change-subscription/`
 - `POST /api/admin/users/{id}/cancel-subscription/`

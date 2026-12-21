@@ -9,7 +9,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
+from django.db.models import Count, Sum
 from django.utils import timezone
 from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
 
@@ -17,12 +17,13 @@ from apps.admin_dashboard.services import log_admin_action, user_has_admin_permi
 from apps.notifications.models import Notification
 from apps.organizations.scope import has_global_scope
 
+from . import token_policy
 from .activation import payment_reference_key, validate_payment_reference
 from .models import CashPayment, SettlementClaim, SubscriptionActivation, TokenEntry, TokenHold
 
-WELCOME = 45000
 REVIEW = "payments.review"
 EXPORT = "payments.export"
+CONFIGURE = "tokens.configure"
 
 
 class Conflict(APIException):
@@ -102,9 +103,14 @@ def notify(user, key, message):
 def welcome(user):
     user = lock(user.pk)
     student(user)
-    entry, new = TokenEntry.objects.get_or_create(owner=user, kind="welcome", defaults={"delta": WELCOME})
+    amount = token_policy.welcome_tokens()
+    if amount <= 0:
+        # An admin set the welcome grant to nothing. Say so rather than
+        # writing a zero entry the check constraint would reject anyway.
+        raise ValidationError("No welcome balance is on offer.")
+    entry, new = TokenEntry.objects.get_or_create(owner=user, kind="welcome", defaults={"delta": amount})
     if new:
-        notify(user, "welcome", f"أُضيف رصيد الترحيب البالغ {WELCOME} توكن.")
+        notify(user, "welcome", f"أُضيف رصيد الترحيب البالغ {amount} توكن.")
     return entry
 
 
@@ -120,8 +126,10 @@ def reserve(job):
         return
     user = lock(job.user_id)
     student(user)
-    limit = config().get("max_job_tokens")
-    if config().get("meter") != "input_plus_output_v1" or type(limit) is not int or not 1 <= limit <= 10**8:
+    # The ceiling is the admin-set policy now, not an environment variable;
+    # the meter is still a deployment concern, so it stays in config().
+    limit = token_policy.max_job_tokens()
+    if config().get("meter") != "input_plus_output_v1" or not 1 <= limit <= 10**8:
         raise ValidationError("Wallet metering is not configured.")
     if balances(user)["available"] < limit:
         raise ValidationError("Insufficient available tokens.")
@@ -214,6 +222,47 @@ def duplicates(pay):
         "same_file": others.filter(digest=pay.digest).exists(),
         "same_reference": others.filter(reference=pay.reference).exists()
         or SubscriptionActivation.objects.filter(reference_key=payment_reference_key(pay.reference)).exists(),
+    }
+
+
+def duplicates_many(payments):
+    """`duplicates()` for a page of payments in three queries, however long the page.
+
+    Same meaning as the single-payment form: another payment shares the receipt
+    file, or another payment / a subscription activation already used the
+    transfer reference. Each listed payment is itself a row, so "another one
+    exists" is a count above one. Decisions still use `duplicates()` under the
+    row lock; this exists only so the review queue does not issue three queries
+    per row.
+    """
+
+    payments = list(payments)
+    if not payments:
+        return {}
+    keys = {p.reference: payment_reference_key(p.reference) for p in payments}
+    files = dict(
+        CashPayment.objects.filter(digest__in={p.digest for p in payments})
+        .order_by()
+        .values_list("digest")
+        .annotate(n=Count("pk"))
+    )
+    references = dict(
+        CashPayment.objects.filter(reference__in=set(keys))
+        .order_by()
+        .values_list("reference")
+        .annotate(n=Count("pk"))
+    )
+    activated = set(
+        SubscriptionActivation.objects.filter(reference_key__in=set(keys.values())).values_list(
+            "reference_key", flat=True
+        )
+    )
+    return {
+        p.pk: {
+            "same_file": files.get(p.digest, 0) > 1,
+            "same_reference": references.get(p.reference, 0) > 1 or keys[p.reference] in activated,
+        }
+        for p in payments
     }
 
 

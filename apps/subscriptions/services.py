@@ -8,12 +8,14 @@ from django.utils import timezone
 
 from apps.sources.models import StudentSource, StudentSourceCollection
 
+from . import token_policy
 from .constants import (
     CHARACTER_FEATURE_KEYS,
     CHARACTER_LIMIT_KEYS,
     CHARACTER_USAGE_FIELDS,
     DEFAULT_PLANS,
     FREE_PLAN_CODE,
+    seed_tokens_per_period,
 )
 from .exceptions import SubscriptionFeatureNotAllowed, SubscriptionLimitExceeded
 from .models import (
@@ -30,20 +32,25 @@ logger = logging.getLogger(__name__)
 def ensure_default_plans():
     plans = {}
     for code, payload in DEFAULT_PLANS.items():
+        defaults = {
+            'name': payload['name'],
+            'description': payload['description'],
+            'price': payload['price'],
+            'currency': payload['currency'],
+            'billing_interval': payload['billing_interval'],
+            'features': payload['features'],
+            'limits': payload['limits'],
+            'is_active': True,
+            'is_public': payload['is_public'],
+            'sort_order': payload['sort_order'],
+        }
         plan, _ = SubscriptionPlan.objects.update_or_create(
             code=code,
-            defaults={
-                'name': payload['name'],
-                'description': payload['description'],
-                'price': payload['price'],
-                'currency': payload['currency'],
-                'billing_interval': payload['billing_interval'],
-                'features': payload['features'],
-                'limits': payload['limits'],
-                'is_active': True,
-                'is_public': payload['is_public'],
-                'sort_order': payload['sort_order'],
-            },
+            defaults=defaults,
+            # tokens_per_period is seeded once and then belongs to whoever
+            # edits plans from the dashboard: re-running bootstrap must not
+            # silently undo their figure, the way it does for the rest.
+            create_defaults={**defaults, 'tokens_per_period': seed_tokens_per_period(payload['limits'])},
         )
         plans[code] = plan
     return plans
@@ -344,6 +351,10 @@ def change_user_plan(user, plan, actor=None, status=None, current_period_end=Non
             **(metadata or {}),
         },
     )
+    # A plan's token credit is granted here and nowhere else: this is the one
+    # choke point every plan change and renewal goes through, and the grant is
+    # keyed on the period so passing through it twice credits once.
+    token_policy.grant_plan_tokens(subscription)
     return subscription
 
 

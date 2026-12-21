@@ -272,6 +272,13 @@
             "format": "date-time",
             "readOnly": true,
             "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true,
+            "type": "array"
           }
         },
         "required": [
@@ -308,7 +315,8 @@
           "subject",
           "submitted_at",
           "task_type",
-          "updated_at"
+          "updated_at",
+          "warnings"
         ],
         "type": "object"
       },
@@ -8846,6 +8854,28 @@
             "maximum": 2147483647,
             "minimum": 0,
             "type": "integer"
+          },
+          "tokens_per_period": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PatchedTokenPolicyRequest": {
+        "properties": {
+          "max_job_tokens": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "welcome_tokens": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "type": "object"
@@ -9345,6 +9375,12 @@
           },
           "sort_order": {
             "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tokens_per_period": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -12995,6 +13031,12 @@
             "minimum": 0,
             "type": "integer"
           },
+          "tokens_per_period": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
           "updated_at": {
             "format": "date-time",
             "readOnly": true,
@@ -13048,6 +13090,12 @@
           },
           "sort_order": {
             "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tokens_per_period": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -13175,6 +13223,9 @@
           "key_points": {
             "readOnly": true
           },
+          "limitations": {
+            "readOnly": true
+          },
           "project": {
             "format": "uuid",
             "readOnly": true,
@@ -13221,6 +13272,7 @@
           "id",
           "important_terms",
           "key_points",
+          "limitations",
           "project",
           "quality_score",
           "review_questions",
@@ -13715,6 +13767,36 @@
           "plan",
           "task_date",
           "title"
+        ],
+        "type": "object"
+      },
+      "TokenPolicy": {
+        "properties": {
+          "max_job_tokens": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "updated": {
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "updated_by_email": {
+            "format": "email",
+            "readOnly": true,
+            "type": "string"
+          },
+          "welcome_tokens": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "updated",
+          "updated_by_email"
         ],
         "type": "object"
       },
@@ -23962,6 +24044,118 @@
         ],
         "tags": [
           "Subscriptions"
+        ]
+      }
+    },
+    "/api/v1/subscriptions/wallet/": {
+      "get": {
+        "operationId": "v1_subscriptions_wallet_retrieve",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      },
+      "post": {
+        "description": "Claim the account welcome grant once.",
+        "operationId": "v1_subscriptions_wallet_create",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/subscriptions/wallet/receipts/": {
+      "post": {
+        "operationId": "v1_subscriptions_wallet_receipts_create",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "quote": {
+                    "type": "string"
+                  },
+                  "receipt": {
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "reference": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reference",
+                  "quote",
+                  "receipt"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
         ]
       }
     },

@@ -1,11 +1,13 @@
 from django.contrib import admin
 
-from .models import SubscriptionEvent, SubscriptionPlan, SubscriptionUsage, UserSubscription
+from .models import SubscriptionEvent, SubscriptionPlan, SubscriptionUsage, TokenPolicy, UserSubscription
 
 
 @admin.register(SubscriptionPlan)
 class SubscriptionPlanAdmin(admin.ModelAdmin):
-    list_display = ('code', 'name', 'price', 'billing_interval', 'is_active', 'is_public', 'sort_order')
+    list_display = (
+        'code', 'name', 'price', 'billing_interval', 'tokens_per_period', 'is_active', 'is_public', 'sort_order'
+    )
     search_fields = ('code', 'name')
     list_filter = ('billing_interval', 'is_active', 'is_public')
     readonly_fields = ('created_at', 'updated_at')
@@ -37,4 +39,20 @@ class SubscriptionEventAdmin(admin.ModelAdmin):
     readonly_fields = ('user', 'subscription', 'event_type', 'metadata', 'created_at')
 
     def has_add_permission(self, request):
+        return False
+
+
+@admin.register(TokenPolicy)
+class TokenPolicyAdmin(admin.ModelAdmin):
+    """Break-glass only. The dashboard endpoint is the supported way to change
+    these, because it writes an audit entry and this does not."""
+
+    list_display = ('welcome_tokens', 'max_job_tokens', 'updated', 'updated_by')
+    readonly_fields = ('updated', 'updated_by')
+
+    def has_add_permission(self, request):
+        # One row, created on first use by token_policy.policy().
+        return not TokenPolicy.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
         return False

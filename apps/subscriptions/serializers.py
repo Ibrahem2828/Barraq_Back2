@@ -31,6 +31,7 @@ class SubscriptionPlanSerializer(serializers.ModelSerializer):
             'billing_interval',
             'features',
             'limits',
+            'tokens_per_period',
             'is_active',
             'is_public',
             'sort_order',
@@ -38,6 +39,14 @@ class SubscriptionPlanSerializer(serializers.ModelSerializer):
             'updated_at',
         )
         read_only_fields = ('id', 'created_at', 'updated_at')
+
+    def validate_tokens_per_period(self, value):
+        # A plan's credit is granted whole, once a period, so a figure larger
+        # than the ledger column can hold would fail at the database and look
+        # like a server fault instead of a rejected number.
+        if value < 0 or value > 10**15:
+            raise serializers.ValidationError('tokens_per_period must be between 0 and 10^15.')
+        return value
 
     def validate_limits(self, value):
         # A plan must not promise a file size the platform refuses: every
@@ -65,6 +74,9 @@ class PublicSubscriptionPlanSerializer(serializers.ModelSerializer):
             'billing_interval',
             'features',
             'limits',
+            # A student comparing plans should see the credit each one buys,
+            # not only its request caps.
+            'tokens_per_period',
             'sort_order',
         )
 

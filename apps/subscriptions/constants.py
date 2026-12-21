@@ -32,6 +32,25 @@ CHARACTER_FEATURE_KEYS = {
     'sada': 'can_use_sada',
 }
 
+#: Seed value for a plan's token credit: its monthly AI-request cap priced at
+#: the measured cost of one call. The two numbers then say the same thing in
+#: two units, instead of contradicting each other on day one.
+#:
+#: 6,500 tokens a call is measured, 2026-12-21
+#: (docs/audits/2026-12-21-ai-skills-and-ingestion): a Kholasa -> Fahes ->
+#: Khota journey is four calls and 22,793 input tokens, and the two outputs
+#: that were counted came to roughly 3,300.
+#:
+#: It seeds a plan once, on bootstrap. After that the figure belongs to the
+#: dashboard, and this module never overwrites it.
+TOKENS_PER_AI_REQUEST_SEED = 6500
+
+
+def seed_tokens_per_period(limits):
+    """A plan's starting token credit, derived from its own request cap."""
+    return int(limits.get('max_ai_requests_per_month', 0)) * TOKENS_PER_AI_REQUEST_SEED
+
+
 DEFAULT_PLANS = {
     'free': {
         'name': 'الخطة المجانية',
