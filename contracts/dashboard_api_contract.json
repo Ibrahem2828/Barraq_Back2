@@ -13,8 +13,8 @@
     "api_base_url_env": "PUBLIC_API_BASE_URL",
     "audience": "dashboard",
     "compatible_backend_contract_version": "2.0",
-    "generated_at": "2026-12-14T19:43:28+00:00",
-    "generated_from_backend_commit": "6767fe85916a173c73e3f81a37e84138743358d3",
+    "generated_at": "2026-12-21T04:53:38+00:00",
+    "generated_from_backend_commit": "unknown",
     "name": "Baraq Dashboard API Contract",
     "notes": [
       "Generated deterministically from the current Django URLConf, DRF Spectacular schema and source-reviewed dynamic view behavior.",
@@ -11332,6 +11332,480 @@
         "permissions": [
           "IsAdminDashboardUser",
           "HasAdminPermission",
+          "analytics.view"
+        ],
+        "required": true,
+        "roles": [
+          "admin",
+          "support",
+          "super_admin"
+        ],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": null,
+        "permission": [
+          "apps.admin_dashboard.permissions.IsAdminDashboardUser",
+          "apps.admin_dashboard.permissions.HasAdminPermission"
+        ],
+        "serializer": null,
+        "url_file": "config/urls.py; config/api_urls.py; apps/admin_dashboard/urls.py",
+        "view": "apps.admin_dashboard.insights.Insights"
+      },
+      "content_type": null,
+      "content_types": [],
+      "description": "Global analytics. Amounts are decimal strings by currency. Unsupported metrics are null.",
+      "domain": "v1",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_admin_insights_retrieve",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "GET",
+      "name": "v1_admin_insights_retrieve",
+      "notes": [],
+      "ownership": {
+        "required": false,
+        "rule": "No per-resource ownership check; access is governed by dashboard RBAC."
+      },
+      "pagination": null,
+      "path": "/api/v1/admin/insights/",
+      "path_parameters": [],
+      "query_parameters": [
+        {
+          "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+          "name": "end",
+          "required": false,
+          "schema": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+          "name": "start",
+          "required": false,
+          "schema": {
+            "format": "date",
+            "type": "string"
+          }
+        }
+      ],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": false,
+        "schema": null
+      },
+      "response_envelope": {
+        "applied": true,
+        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
+        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
+        "request_id_field": "request_id when a request exists"
+      },
+      "responses": {
+        "200": {
+          "content_types": [
+            "application/json"
+          ],
+          "description": "",
+          "schema": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "dashboard",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [
+          "IsAdminDashboardUser",
+          "HasAdminPermission",
+          "analytics.view",
+          "users.view",
+          "students.view"
+        ],
+        "required": true,
+        "roles": [
+          "admin",
+          "support",
+          "super_admin"
+        ],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": null,
+        "permission": [
+          "apps.admin_dashboard.permissions.IsAdminDashboardUser",
+          "apps.admin_dashboard.permissions.HasAdminPermission"
+        ],
+        "serializer": null,
+        "url_file": "config/urls.py; config/api_urls.py; apps/admin_dashboard/urls.py",
+        "view": "apps.admin_dashboard.insights.Students"
+      },
+      "content_type": null,
+      "content_types": [],
+      "description": "Audited, scoped student directory.",
+      "domain": "v1",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_admin_insights_students_retrieve",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "GET",
+      "name": "v1_admin_insights_students_retrieve",
+      "notes": [],
+      "ownership": {
+        "required": false,
+        "rule": "No per-resource ownership check; access is governed by dashboard RBAC."
+      },
+      "pagination": {
+        "default_page_size": 20,
+        "maximum_page_size": 100,
+        "meta": [
+          "count",
+          "next",
+          "previous"
+        ],
+        "page_query_parameter": "page",
+        "page_size_query_parameter": "page_size",
+        "type": "page_number",
+        "wrapped_data_location": "data"
+      },
+      "path": "/api/v1/admin/insights/students/",
+      "path_parameters": [],
+      "query_parameters": [
+        {
+          "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+          "name": "end",
+          "required": false,
+          "schema": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        {
+          "description": "One-based page, 20 rows per page.",
+          "name": "page",
+          "required": false,
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "description": null,
+          "name": "segment",
+          "required": false,
+          "schema": {
+            "enum": [
+              "active",
+              "all",
+              "inactive",
+              "low"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+          "name": "start",
+          "required": false,
+          "schema": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        {
+          "description": null,
+          "name": "student",
+          "required": false,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": false,
+        "schema": null
+      },
+      "response_envelope": {
+        "applied": true,
+        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
+        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
+        "request_id_field": "request_id when a request exists"
+      },
+      "responses": {
+        "200": {
+          "content_types": [
+            "application/json"
+          ],
+          "description": "",
+          "schema": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "dashboard",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [
+          "IsAdminDashboardUser",
+          "HasAdminPermission",
+          "analytics.view",
+          "users.view",
+          "students.view"
+        ],
+        "required": true,
+        "roles": [
+          "admin",
+          "support",
+          "super_admin"
+        ],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": null,
+        "permission": [
+          "apps.admin_dashboard.permissions.IsAdminDashboardUser",
+          "apps.admin_dashboard.permissions.HasAdminPermission"
+        ],
+        "serializer": null,
+        "url_file": "config/urls.py; config/api_urls.py; apps/admin_dashboard/urls.py",
+        "view": "apps.admin_dashboard.insights.Student360"
+      },
+      "content_type": null,
+      "content_types": [],
+      "description": "Audited student summary and paginated event metadata without content.",
+      "domain": "v1",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_admin_insights_students_profile_retrieve",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "GET",
+      "name": "v1_admin_insights_students_profile_retrieve",
+      "notes": [],
+      "ownership": {
+        "required": false,
+        "rule": "No per-resource ownership check; access is governed by dashboard RBAC."
+      },
+      "pagination": {
+        "default_page_size": 20,
+        "maximum_page_size": 100,
+        "meta": [
+          "count",
+          "next",
+          "previous"
+        ],
+        "page_query_parameter": "page",
+        "page_size_query_parameter": "page_size",
+        "type": "page_number",
+        "wrapped_data_location": "data"
+      },
+      "path": "/api/v1/admin/insights/students/{id}/profile/",
+      "path_parameters": [
+        {
+          "description": null,
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "query_parameters": [
+        {
+          "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+          "name": "end",
+          "required": false,
+          "schema": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        {
+          "description": "One-based page, 20 rows per page.",
+          "name": "page",
+          "required": false,
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+          "name": "start",
+          "required": false,
+          "schema": {
+            "format": "date",
+            "type": "string"
+          }
+        }
+      ],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": false,
+        "schema": null
+      },
+      "response_envelope": {
+        "applied": true,
+        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
+        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
+        "request_id_field": "request_id when a request exists"
+      },
+      "responses": {
+        "200": {
+          "content_types": [
+            "application/json"
+          ],
+          "description": "",
+          "schema": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "dashboard",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [
+          "IsAdminDashboardUser",
+          "HasAdminPermission",
           "invitations.view"
         ],
         "required": true,
@@ -16637,6 +17111,512 @@
           "description": "",
           "schema": {
             "$ref": "#/resources/AdminOverview/schema"
+          }
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "dashboard",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [
+          "payments.review"
+        ],
+        "required": true,
+        "roles": [],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": null,
+        "permission": [
+          "rest_framework.permissions.IsAuthenticated"
+        ],
+        "serializer": null,
+        "url_file": "config/urls.py; config/api_urls.py; apps/subscriptions/urls.py",
+        "view": "apps.subscriptions.wallet_api.Queue"
+      },
+      "content_type": null,
+      "content_types": [],
+      "description": "",
+      "domain": "v1",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_admin_payments_retrieve",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "GET",
+      "name": "v1_admin_payments_retrieve",
+      "notes": [],
+      "ownership": {
+        "required": false,
+        "rule": "No per-resource ownership check; access is governed by dashboard RBAC."
+      },
+      "pagination": {
+        "default_page_size": 20,
+        "maximum_page_size": 100,
+        "meta": [
+          "count",
+          "next",
+          "previous"
+        ],
+        "page_query_parameter": "page",
+        "page_size_query_parameter": "page_size",
+        "type": "page_number",
+        "wrapped_data_location": "data"
+      },
+      "path": "/api/v1/admin/payments/",
+      "path_parameters": [],
+      "query_parameters": [
+        {
+          "description": null,
+          "name": "page",
+          "required": false,
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "description": null,
+          "name": "state",
+          "required": false,
+          "schema": {
+            "enum": [
+              "credited",
+              "pending",
+              "rejected"
+            ],
+            "type": "string"
+          }
+        }
+      ],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": false,
+        "schema": null
+      },
+      "response_envelope": {
+        "applied": true,
+        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
+        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
+        "request_id_field": "request_id when a request exists"
+      },
+      "responses": {
+        "200": {
+          "content_types": [
+            "application/json"
+          ],
+          "description": "",
+          "schema": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "dashboard",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [
+          "payments.export"
+        ],
+        "required": true,
+        "roles": [],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": null,
+        "permission": [
+          "rest_framework.permissions.IsAuthenticated"
+        ],
+        "serializer": null,
+        "url_file": "config/urls.py; config/api_urls.py; apps/subscriptions/urls.py",
+        "view": "apps.subscriptions.wallet_api.Export"
+      },
+      "content_type": null,
+      "content_types": [],
+      "description": "Separate global payments.export grant required.",
+      "domain": "v1",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_admin_payments_export_retrieve",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "GET",
+      "name": "v1_admin_payments_export_retrieve",
+      "notes": [],
+      "ownership": {
+        "required": false,
+        "rule": "No per-resource ownership check; access is governed by dashboard RBAC."
+      },
+      "pagination": null,
+      "path": "/api/v1/admin/payments/export/",
+      "path_parameters": [],
+      "query_parameters": [],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": false,
+        "schema": null
+      },
+      "response_envelope": {
+        "applied": true,
+        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
+        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
+        "request_id_field": "request_id when a request exists"
+      },
+      "responses": {
+        "200": {
+          "content_types": [
+            "application/json"
+          ],
+          "description": "",
+          "schema": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "dashboard",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [
+          "payments.review"
+        ],
+        "required": true,
+        "roles": [],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": null,
+        "permission": [
+          "rest_framework.permissions.IsAuthenticated"
+        ],
+        "serializer": null,
+        "url_file": "config/urls.py; config/api_urls.py; apps/subscriptions/urls.py",
+        "view": "apps.subscriptions.wallet_api.Decision"
+      },
+      "content_type": [
+        "application/json",
+        "application/x-www-form-urlencoded",
+        "multipart/form-data"
+      ],
+      "content_types": [
+        "application/json",
+        "application/x-www-form-urlencoded",
+        "multipart/form-data"
+      ],
+      "description": "Confirm an independently verified transfer or reject with a reason.",
+      "domain": "v1",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Use one of the parser-supported request representations.",
+          "name": "Content-Type",
+          "required": true,
+          "schema": {
+            "enum": [
+              "application/json",
+              "application/x-www-form-urlencoded",
+              "multipart/form-data"
+            ],
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_admin_payments_decision_create",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "POST",
+      "name": "v1_admin_payments_decision_create",
+      "notes": [],
+      "ownership": {
+        "required": false,
+        "rule": "No per-resource ownership check; access is governed by dashboard RBAC."
+      },
+      "pagination": null,
+      "path": "/api/v1/admin/payments/{id}/decision/",
+      "path_parameters": [
+        {
+          "description": null,
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ],
+      "query_parameters": [],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": false,
+        "schema": {
+          "additionalProperties": {},
+          "type": "object"
+        }
+      },
+      "response_envelope": {
+        "applied": true,
+        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
+        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
+        "request_id_field": "request_id when a request exists"
+      },
+      "responses": {
+        "200": {
+          "content_types": [
+            "application/json"
+          ],
+          "description": "",
+          "schema": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "dashboard",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [
+          "payments.review"
+        ],
+        "required": true,
+        "roles": [],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": null,
+        "permission": [
+          "rest_framework.permissions.IsAuthenticated"
+        ],
+        "serializer": null,
+        "url_file": "config/urls.py; config/api_urls.py; apps/subscriptions/urls.py",
+        "view": "apps.subscriptions.wallet_api.Receipt"
+      },
+      "content_type": null,
+      "content_types": [],
+      "description": "Audited private JPEG preview.",
+      "domain": "v1",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_admin_payments_receipt_retrieve",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "GET",
+      "name": "v1_admin_payments_receipt_retrieve",
+      "notes": [],
+      "ownership": {
+        "required": false,
+        "rule": "No per-resource ownership check; access is governed by dashboard RBAC."
+      },
+      "pagination": null,
+      "path": "/api/v1/admin/payments/{id}/receipt/",
+      "path_parameters": [
+        {
+          "description": null,
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ],
+      "query_parameters": [],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": false,
+        "schema": null
+      },
+      "response_envelope": {
+        "applied": true,
+        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
+        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
+        "request_id_field": "request_id when a request exists"
+      },
+      "responses": {
+        "200": {
+          "content_types": [
+            "application/json"
+          ],
+          "description": "",
+          "schema": {
+            "additionalProperties": {},
+            "type": "object"
           }
         }
       },
@@ -25617,7 +26597,7 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
           "maximum": 5,
           "min_length": null,
@@ -25897,6 +26877,7 @@
             "type": "string"
           },
           "rating": {
+            "format": "int64",
             "maximum": 5,
             "minimum": 1,
             "type": "integer"
@@ -27620,9 +28601,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "result_id",
@@ -27727,7 +28708,8 @@
           },
           "metadata": {},
           "result_id": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -29016,9 +29998,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "questions_count",
@@ -29032,9 +30014,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "time_limit_minutes",
@@ -29118,7 +30100,8 @@
             "type": "integer"
           },
           "questions_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -29136,7 +30119,8 @@
             "type": "string"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -29346,9 +30330,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "correct_answers_count",
@@ -29362,9 +30346,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "wrong_answers_count",
@@ -29378,9 +30362,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "unanswered_count",
@@ -29394,9 +30378,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "duration_seconds",
@@ -29442,7 +30426,8 @@
       "schema": {
         "properties": {
           "correct_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -29452,7 +30437,8 @@
             "type": "string"
           },
           "duration_seconds": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -29496,7 +30482,8 @@
             "type": "string"
           },
           "unanswered_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -29514,7 +30501,8 @@
             "readOnly": true
           },
           "wrong_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -30676,9 +31664,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "daily_study_minutes",
@@ -30845,7 +31833,8 @@
             "type": "string"
           },
           "daily_study_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -30978,9 +31967,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "estimated_minutes",
@@ -31037,9 +32026,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -31053,7 +32042,8 @@
       "schema": {
         "properties": {
           "estimated_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -31062,7 +32052,8 @@
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -33587,9 +34578,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "max_points",
@@ -33681,7 +34672,8 @@
             "type": "string"
           },
           "max_points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -33815,9 +34807,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "max_points",
@@ -33864,7 +34856,8 @@
             "type": "string"
           },
           "max_points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -33988,9 +34981,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "max_points",
@@ -34042,7 +35035,8 @@
             "type": "string"
           },
           "max_points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -34561,9 +35555,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "target_value",
@@ -34577,9 +35571,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "progress_value",
@@ -34642,12 +35636,14 @@
             "type": "boolean"
           },
           "progress_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -34687,9 +35683,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "target_value",
@@ -34703,9 +35699,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "progress_value",
@@ -34738,12 +35734,14 @@
             "type": "boolean"
           },
           "progress_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -34796,9 +35794,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "target_value",
@@ -34812,9 +35810,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "progress_value",
@@ -34852,12 +35850,14 @@
             "type": "boolean"
           },
           "progress_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -34990,9 +35990,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "time_limit_minutes",
@@ -35136,7 +36136,8 @@
             "type": "string"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -35603,9 +36604,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -35622,7 +36623,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -35675,9 +36677,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -35694,7 +36696,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -35785,9 +36788,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "points",
@@ -35801,9 +36804,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -35848,12 +36851,14 @@
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -35948,9 +36953,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "points",
@@ -35964,9 +36969,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -36009,12 +37014,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -36109,9 +37116,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "points",
@@ -36125,9 +37132,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -36170,12 +37177,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -36262,9 +37271,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "time_limit_minutes",
@@ -36331,7 +37340,8 @@
             "type": "integer"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -36417,9 +37427,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "time_limit_minutes",
@@ -36491,7 +37501,8 @@
             "type": "integer"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -37031,9 +38042,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 32767,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -37114,7 +38125,8 @@
             "type": "string"
           },
           "order": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -37171,9 +38183,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 32767,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -37214,7 +38226,8 @@
             "type": "string"
           },
           "order": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -37377,9 +38390,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "max_uses",
@@ -37449,7 +38462,8 @@
             "type": "integer"
           },
           "max_uses": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -37524,9 +38538,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "max_uses",
@@ -37546,7 +38560,8 @@
             "type": "string"
           },
           "max_uses": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -45305,9 +46320,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "max_points",
@@ -45359,7 +46374,8 @@
             "type": "string"
           },
           "max_points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -45553,9 +46569,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "target_value",
@@ -45569,9 +46585,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "progress_value",
@@ -45609,12 +46625,14 @@
             "type": "boolean"
           },
           "progress_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -45702,9 +46720,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "points",
@@ -45718,9 +46736,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -45763,12 +46781,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -45854,9 +46874,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "time_limit_minutes",
@@ -45928,7 +46948,8 @@
             "type": "integer"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -46053,9 +47074,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 32767,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -46096,7 +47117,8 @@
             "type": "string"
           },
           "order": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -46408,9 +47430,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -46424,9 +47446,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "gem_reward",
@@ -46456,7 +47478,8 @@
       "schema": {
         "properties": {
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -46464,7 +47487,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -46808,9 +47832,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "sort_order",
@@ -46858,7 +47882,8 @@
             "type": "string"
           },
           "sort_order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -46925,9 +47950,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "gem_requirement",
@@ -46966,7 +47991,8 @@
             "type": "string"
           },
           "gem_requirement": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -47254,9 +48280,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "target_value",
@@ -47270,9 +48296,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "gem_reward",
@@ -47312,7 +48338,8 @@
             "type": "string"
           },
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -47320,7 +48347,8 @@
             "type": "boolean"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -47375,9 +48403,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -47391,9 +48419,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "gem_reward",
@@ -47423,7 +48451,8 @@
       "schema": {
         "properties": {
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -47435,7 +48464,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -47490,9 +48520,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -47506,9 +48536,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "gem_reward",
@@ -47538,7 +48568,8 @@
       "schema": {
         "properties": {
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -47546,7 +48577,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -47604,9 +48636,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -47620,9 +48652,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "gem_reward",
@@ -47652,7 +48684,8 @@
       "schema": {
         "properties": {
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -47660,7 +48693,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -50472,9 +51506,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "sort_order",
@@ -50560,7 +51594,8 @@
             "type": "string"
           },
           "sort_order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -50753,9 +51788,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "sort_order",
@@ -50803,7 +51838,8 @@
             "type": "string"
           },
           "sort_order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -52310,9 +53346,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "gem_requirement",
@@ -52350,7 +53386,8 @@
             "type": "string"
           },
           "gem_requirement": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -52429,9 +53466,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "gem_requirement",
@@ -52470,7 +53507,8 @@
             "type": "string"
           },
           "gem_requirement": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -53289,9 +54327,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "target_value",
@@ -53305,9 +54343,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "gem_reward",
@@ -53346,7 +54384,8 @@
             "type": "string"
           },
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -53354,7 +54393,8 @@
             "type": "boolean"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -53445,9 +54485,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "target_value",
@@ -53461,9 +54501,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "gem_reward",
@@ -53503,7 +54543,8 @@
             "type": "string"
           },
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -53511,7 +54552,8 @@
             "type": "boolean"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },

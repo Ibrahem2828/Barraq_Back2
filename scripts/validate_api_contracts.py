@@ -61,6 +61,8 @@ def load_json(path: Path, errors: list[str]) -> dict[str, Any] | None:
 
 def sample_path(path: str) -> str:
     values = {"public_id": "00000000-0000-0000-0000-000000000000", "id": "1", "pk": "1"}
+    if "/admin/payments/" in path:
+        values["id"] = values["pk"] = values["public_id"]
     return re.sub(r"\{([^}]+)\}", lambda match: values.get(match.group(1), "1"), path)
 
 

@@ -1,20 +1,5 @@
-"""What Baraq may and may not claim about money.
-
-Two invariants, both worth pinning before a release that mentions billing.
-
-First: no model may hold cardholder data. Baraq has no payment integration
-at all today, so this passes by absence -- which is the safest way to pass
-it. The test exists so that adding one later is a deliberate decision made
-against a failing test, rather than a field quietly appearing on a model
-during a busy week.
-
-Second: the database records subscriptions, not payments. There is no
-transaction, invoice, charge or refund anywhere, so the only money-shaped
-number in the system is a plan's catalogue price. Multiplying that by a
-subscriber count produces a figure that looks like revenue and is not one:
-it counts free trials, cancelled-but-unexpired subscriptions and manually
-granted plans at list price, and it cannot see a single failed payment.
-The test refuses that shortcut by name.
+"""Keep cardholder data out of models. Only the reviewed cash workflow records payments.
+Subscription prices still cannot establish revenue.
 """
 
 from __future__ import annotations
@@ -69,14 +54,7 @@ class CardholderDataBoundaryTests(TestCase):
             "a model gained a field that looks like cardholder data; Baraq is not PCI-scoped",
         )
 
-    def test_the_system_records_subscriptions_not_payments(self):
-        """A statement of what the data actually supports.
-
-        This is not a rule against building billing. It is a marker: the day
-        a payment model appears, the reporting rules in this file have to be
-        revisited, because "revenue" stops being unknowable and starts being
-        a number with a right answer.
-        """
+    def test_only_reviewed_cash_workflow_records_payments(self):
         money_models = [
             model._meta.label
             for model in apps.get_models()
@@ -85,7 +63,7 @@ class CardholderDataBoundaryTests(TestCase):
 
         self.assertEqual(
             money_models,
-            [],
+            ["subscriptions.CashPayment"],
             "money movement is now recorded: revisit finance reporting, "
             "webhook idempotency and the PCI boundary before release",
         )

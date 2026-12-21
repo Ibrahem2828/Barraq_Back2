@@ -647,3 +647,6 @@ LOGGING = {
         "apps": {"handlers": ["console"], "level": env("APP_LOG_LEVEL", default="INFO"), "propagate": False},
     },
 }
+
+# Disabled until pricing, metering and payment controls have passed release review.
+TOKEN_WALLET = env.json("TOKEN_WALLET_JSON", default={})

@@ -24,6 +24,7 @@ from django.utils import timezone
 
 from .exceptions import SubscriptionError
 from .models import (
+    SettlementClaim,
     SubscriptionActivation,
     SubscriptionEvent,
     SubscriptionPlan,
@@ -262,6 +263,7 @@ def activate_paid_subscription(
 
         try:
             with transaction.atomic():
+                SettlementClaim.objects.create(key=key, purpose='subscription')
                 activation = SubscriptionActivation.objects.create(
                     user=user,
                     subscription=subscription,
@@ -276,9 +278,13 @@ def activate_paid_subscription(
                     previous_status=previous_status,
                     note=(note or '').strip()[:500],
                 )
-        except IntegrityError:
-            # Lost a race for the same reference: answer from the winner.
-            winner = SubscriptionActivation.objects.get(reference_key=key)
+        except IntegrityError as exc:
+            if SettlementClaim.objects.filter(pk=key, purpose='wallet').exists():
+                raise SubscriptionError('Transfer already credited.', code='payment_reference_already_used',
+                                        status_code=409) from exc
+            winner = SubscriptionActivation.objects.filter(reference_key=key).first()
+            if winner is None:
+                raise
             return _replay_or_conflict(winner, user, plan)
 
         subscription.plan = plan

@@ -279,6 +279,8 @@ def sample_path(path: str) -> str:
         "id": "1",
         "pk": "1",
     }
+    if "/admin/payments/" in path:
+        values["id"] = values["pk"] = values["public_id"]
     return re.sub(r"\{([^}]+)\}", lambda match: values.get(match.group(1), "1"), path)
 
 
@@ -354,7 +356,8 @@ def required_admin_permission(metadata: dict[str, Any]) -> list[str]:
         if metadata.get("action"):
             instance.action = metadata["action"]
         value = instance.get_required_permission() if hasattr(instance, "get_required_permission") else getattr(instance, "required_permission", None)
-        return [value] if value else []
+        extra = getattr(instance, "additional_global_permissions", ())
+        return ([value] if value else []) + list(extra)
     except (AttributeError, ImportError):
         return []
 

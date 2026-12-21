@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 
+from django.db import transaction
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import filters, permissions, status, viewsets
@@ -154,8 +155,24 @@ class AdminUserSubscriptionViewSet(AdminSubscriptionPermissionMixin, viewsets.Mo
             return UserSubscriptionUpdateSerializer
         return UserSubscriptionSerializer
 
+    @transaction.atomic
     def partial_update(self, request, *args, **kwargs):
-        subscription = self.get_object()
+        # Resolve the original scoped object first, then serialize adjustments
+        # on the same row as the manual activation path.
+        target = self.get_object()
+        subscription = UserSubscription.objects.select_for_update().get(pk=target.pk)
+        self.check_object_permissions(request, subscription)
+
+        def snapshot(row):
+            return {
+                "plan_id": row.plan_id,
+                "status": row.status,
+                "auto_renew": row.auto_renew,
+                "current_period_end": row.current_period_end.isoformat() if row.current_period_end else None,
+                "trial_ends_at": row.trial_ends_at.isoformat() if row.trial_ends_at else None,
+            }
+
+        before = snapshot(subscription)
         serializer = self.get_serializer(subscription, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         validated = serializer.validated_data
@@ -183,7 +200,10 @@ class AdminUserSubscriptionViewSet(AdminSubscriptionPermissionMixin, viewsets.Mo
             for field, value in serializer.validated_data.items():
                 setattr(subscription, field, value)
             subscription.save()
-        log_admin_action(request.user, 'subscription.updated', subscription, request=request)
+        log_admin_action(
+            request.user, 'subscription.updated', subscription, request=request, strict=True,
+            metadata={"before": before, "after": snapshot(subscription), "fields": sorted(validated)},
+        )
         return Response(UserSubscriptionSerializer(subscription, context={'request': request}).data)
 
 

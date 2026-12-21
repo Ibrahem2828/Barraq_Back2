@@ -304,3 +304,5 @@ class SubscriptionEvent(models.Model):
 
     def __str__(self):
         return f'{self.event_type} - {self.user.email}'
+
+from .wallet_models import CashPayment, SettlementClaim, TokenEntry, TokenHold  # noqa: E402,F401

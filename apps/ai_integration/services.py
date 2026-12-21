@@ -16,6 +16,7 @@ from rest_framework.exceptions import APIException, ValidationError
 from apps.quizzes.models import AttemptStatusChoices, QuizAttempt
 from apps.sources.capabilities import PROJECT_REQUIRED_MESSAGE, SUBJECT_REQUIRED_MESSAGES
 from apps.sources.models import StudentSource, StudentSourceInteraction
+from apps.subscriptions import wallet
 from apps.subscriptions.services import (
     commit_character_request,
     refund_character_request,
@@ -891,6 +892,7 @@ def create_ai_job(*, user, task_type, project=None, source=None, collection=None
             raise
         return winner, False
     reserve_character_request(user, character, job=job, idempotency_key=key)
+    wallet.reserve(job)
     job.credits_reserved = True
     job.save(update_fields=["credits_reserved", "updated_at"])
     StudentSourceInteraction.objects.create(
@@ -1115,6 +1117,7 @@ def fail_job(job, error):
     job = AIJob.objects.select_for_update().get(pk=job.pk)
     if job.status in TERMINAL_JOB_STATUSES:
         return job
+    wallet.settle(job)
     job.status = AIJob.Status.FAILED
     candidate_code = str(getattr(error, "code", ""))
     job.error_code = (
@@ -1202,6 +1205,7 @@ def complete_job(job, result_payload, metadata=None):
     job.provider_account = str(provider.get("account") or job.provider_account or "")[:40]
     job.model_name = str(provider.get("model") or job.model_name or "")[:100]
     job.prompt_version = str(prompt.get("version") or job.prompt_version or "")[:40]
+    wallet.settle(job, usage)
     job.input_tokens = _non_negative_int(usage.get("input_tokens"))
     job.output_tokens = _non_negative_int(usage.get("output_tokens"))
     try:
@@ -1342,6 +1346,7 @@ def cancel_job(job):
         if job.status in TERMINAL_JOB_STATUSES:
             return job
         external_job_id = job.external_job_id
+        wallet.settle(job)
         job.status = AIJob.Status.CANCELED
         job.completed_at = timezone.now()
         job.save(update_fields=["status", "completed_at", "updated_at"])

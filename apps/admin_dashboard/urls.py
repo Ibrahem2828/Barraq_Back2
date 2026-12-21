@@ -12,6 +12,7 @@ from apps.subscriptions.views import (
 )
 from apps.support.admin_api import AdminSupportTicketViewSet
 
+from .insights import Insights, Student360, Students
 from .views import (
     AdminAIUsageView,
     AdminApiRootView,
@@ -86,6 +87,9 @@ router.register(
 urlpatterns: list[URLPattern | URLResolver] = [
     path('', AdminApiRootView.as_view(), name='admin-api-root'),
     path('me/', AdminMeView.as_view(), name='admin-me'),
+    path('insights/', Insights.as_view(), name='admin-insights'),
+    path('insights/students/', Students.as_view(), name='admin-insight-students'),
+    path('insights/students/<int:pk>/profile/', Student360.as_view(), name='admin-insight-student'),
     path('overview/', AdminOverviewView.as_view(), name='admin-overview'),
     path('ai-usage/', AdminAIUsageView.as_view(), name='admin-ai-usage'),
     path('system/health/', SystemHealthView.as_view(), name='admin-system-health'),
