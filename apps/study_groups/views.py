@@ -73,6 +73,27 @@ def _resolve_group(user, group_id):
     return group
 
 
+# A comment rather than a docstring on purpose: drf-spectacular would publish a
+# docstring as the description of every operation without one of its own.
+#
+# Listing study-group rows: limited to the caller's groups, narrowed by ?group=,
+# and -- for lists -- refused without an explicit ?group= so one request never
+# returns every group's rows at once.
+class GroupScopedListMixin:
+    def scope_to_my_groups(self, queryset):
+        queryset = queryset.filter(group_id__in=my_group_ids(self.request.user))
+        group_id = _group_id_param(self.request)
+        if group_id:
+            queryset = queryset.filter(group_id=group_id)
+        return queryset
+
+    @extend_schema(parameters=[OpenApiParameter('group', OpenApiTypes.INT, required=True)])
+    def list(self, request, *args, **kwargs):
+        if not request.query_params.get('group'):
+            raise ValidationError({'group': 'This field is required.'})
+        return super().list(request, *args, **kwargs)
+
+
 @extend_schema(tags=['Study Buddies'])
 class StudyGroupViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     permission_classes = [permissions.IsAuthenticated]
@@ -148,7 +169,7 @@ class StudyGroupViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewse
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class _GroupScopedViewSet(viewsets.ModelViewSet):
+class _GroupScopedViewSet(GroupScopedListMixin, viewsets.ModelViewSet):
     """Any member may read and create; only the row's creator or the
     group's owner may edit or delete.
 
@@ -163,17 +184,7 @@ class _GroupScopedViewSet(viewsets.ModelViewSet):
     model: type  # the row model, e.g. GroupGoal -- not the related_name
 
     def get_queryset(self):
-        queryset = self.model.objects.filter(group_id__in=my_group_ids(self.request.user))
-        group_id = _group_id_param(self.request)
-        if group_id:
-            queryset = queryset.filter(group_id=group_id)
-        return queryset
-
-    @extend_schema(parameters=[OpenApiParameter('group', OpenApiTypes.INT, required=True)])
-    def list(self, request, *args, **kwargs):
-        if not request.query_params.get('group'):
-            raise ValidationError({'group': 'This field is required.'})
-        return super().list(request, *args, **kwargs)
+        return self.scope_to_my_groups(self.model.objects.all())
 
     def perform_create(self, serializer):
         group = _resolve_group(self.request.user, self.request.data.get('group'))
@@ -211,22 +222,12 @@ class GroupTaskViewSet(_GroupScopedViewSet):
 
 
 @extend_schema(tags=['Study Buddies'])
-class GroupSessionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
+class GroupSessionViewSet(GroupScopedListMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = GroupSessionSerializer
 
     def get_queryset(self):
-        queryset = GroupSession.objects.filter(group_id__in=my_group_ids(self.request.user)).select_related('summary')
-        group_id = _group_id_param(self.request)
-        if group_id:
-            queryset = queryset.filter(group_id=group_id)
-        return queryset
-
-    @extend_schema(parameters=[OpenApiParameter('group', OpenApiTypes.INT, required=True)])
-    def list(self, request, *args, **kwargs):
-        if not request.query_params.get('group'):
-            raise ValidationError({'group': 'This field is required.'})
-        return super().list(request, *args, **kwargs)
+        return self.scope_to_my_groups(GroupSession.objects.select_related('summary'))
 
     @extend_schema(request=GroupSessionCreateSerializer, responses={201: GroupSessionSerializer})
     def create(self, request, *args, **kwargs):
@@ -258,24 +259,12 @@ class GroupSessionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixi
 
 
 @extend_schema(tags=['Study Buddies'])
-class GroupMessageViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
+class GroupMessageViewSet(GroupScopedListMixin, mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = GroupMessageSerializer
 
     def get_queryset(self):
-        queryset = GroupMessage.objects.filter(group_id__in=my_group_ids(self.request.user)).select_related(
-            'user', 'attached_source'
-        )
-        group_id = _group_id_param(self.request)
-        if group_id:
-            queryset = queryset.filter(group_id=group_id)
-        return queryset
-
-    @extend_schema(parameters=[OpenApiParameter('group', OpenApiTypes.INT, required=True)])
-    def list(self, request, *args, **kwargs):
-        if not request.query_params.get('group'):
-            raise ValidationError({'group': 'This field is required.'})
-        return super().list(request, *args, **kwargs)
+        return self.scope_to_my_groups(GroupMessage.objects.select_related('user', 'attached_source'))
 
     def create(self, request, *args, **kwargs):
         group = _resolve_group(request.user, request.data.get('group'))

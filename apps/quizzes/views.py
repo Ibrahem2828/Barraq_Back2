@@ -4,7 +4,7 @@ from rest_framework import filters, mixins, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from apps.common.params import parse_int_param, parse_uuid_param
+from apps.common.params import filter_by_subject_project_and_fields, parse_int_param
 
 from .models import GenerationTypeChoices, Question, QuizStatusChoices
 from .permissions import CanAccessQuestionBankItem, IsQuizOwner
@@ -55,29 +55,9 @@ class QuizViewSet(viewsets.ModelViewSet):
         queryset = get_user_quizzes(self.request.user, detail=self.action != 'list')
         params = self.request.query_params
 
-        subject = parse_int_param(params, 'subject')
-        if subject:
-            queryset = queryset.filter(subject_id=subject)
-
-        project = parse_uuid_param(params, 'project')
-        if project:
-            queryset = queryset.filter(project__public_id=project)
-
-        difficulty_level = params.get('difficulty_level')
-        if difficulty_level:
-            queryset = queryset.filter(difficulty_level=difficulty_level)
-
-        quiz_type = params.get('quiz_type')
-        if quiz_type:
-            queryset = queryset.filter(quiz_type=quiz_type)
-
-        generation_type = params.get('generation_type')
-        if generation_type:
-            queryset = queryset.filter(generation_type=generation_type)
-
-        status_value = params.get('status')
-        if status_value:
-            queryset = queryset.filter(status=status_value)
+        queryset = filter_by_subject_project_and_fields(
+            queryset, params, exact_fields=('difficulty_level', 'quiz_type', 'generation_type', 'status')
+        )
 
         created_at = params.get('created_at')
         if created_at:

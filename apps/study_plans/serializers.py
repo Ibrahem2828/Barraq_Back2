@@ -1,8 +1,8 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.projects.models import Project
-from apps.subjects.models import Subject
+from apps.projects.serializer_fields import active_project_field
+from apps.subjects.serializer_fields import active_subject_field
 from apps.subjects.serializers import SubjectSerializer
 
 from .models import StudyPlan, StudyTask
@@ -105,15 +105,8 @@ class StudyPlanDetailSerializer(StudyPlanListSerializer):
 class StudyPlanCreateSerializer(serializers.ModelSerializer):
     # Accepts the Project's public_id (not its internal numeric pk) — see
     # StudyPlanListSerializer.project for why the read side matches.
-    project = serializers.SlugRelatedField(
-        slug_field='public_id',
-        queryset=Project.objects.filter(is_deleted=False, status=Project.Status.ACTIVE),
-        required=False,
-        allow_null=True,
-    )
-    subject = serializers.PrimaryKeyRelatedField(
-        queryset=Subject.objects.filter(is_active=True, education_stage__is_active=True)
-    )
+    project = active_project_field()
+    subject = active_subject_field()
 
     class Meta:
         model = StudyPlan

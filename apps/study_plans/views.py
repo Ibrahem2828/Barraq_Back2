@@ -8,7 +8,10 @@ from rest_framework import filters, mixins, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from apps.common.params import parse_date_param, parse_int_param, parse_uuid_param
+from apps.common.params import (
+    filter_by_subject_project_and_fields,
+    parse_date_param,
+)
 
 from .permissions import IsStudyPlanOwner
 from .selectors import (
@@ -79,25 +82,9 @@ class StudyPlanViewSet(viewsets.ModelViewSet):
         queryset = get_user_study_plan_queryset(self.request.user, include_tasks=self.action != 'list')
         params = self.request.query_params
 
-        status_value = params.get('status')
-        if status_value:
-            queryset = queryset.filter(status=status_value)
-
-        subject = parse_int_param(params, 'subject')
-        if subject:
-            queryset = queryset.filter(subject_id=subject)
-
-        project = parse_uuid_param(params, 'project')
-        if project:
-            queryset = queryset.filter(project__public_id=project)
-
-        difficulty_level = params.get('difficulty_level')
-        if difficulty_level:
-            queryset = queryset.filter(difficulty_level=difficulty_level)
-
-        generation_type = params.get('generation_type')
-        if generation_type:
-            queryset = queryset.filter(generation_type=generation_type)
+        queryset = filter_by_subject_project_and_fields(
+            queryset, params, exact_fields=('status', 'difficulty_level', 'generation_type')
+        )
 
         start_date = parse_date_param(params, 'start_date')
         if start_date:

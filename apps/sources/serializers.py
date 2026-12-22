@@ -5,10 +5,10 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework.reverse import reverse
 
-from apps.projects.models import Project
+from apps.projects.serializer_fields import active_project_field
 from apps.quizzes.serializers import QuizListSerializer
 from apps.study_plans.serializers import StudyPlanListSerializer
-from apps.subjects.models import Subject
+from apps.subjects.serializer_fields import active_subject_field
 from apps.subjects.serializers import SubjectSerializer
 from apps.subscriptions.services import get_user_features
 
@@ -157,17 +157,8 @@ class StudentSourceCollectionDetailSerializer(_CapabilityFeaturesMixin, StudentS
 class StudentSourceCollectionCreateUpdateSerializer(serializers.ModelSerializer):
     # Accepts the Project's public_id (not its internal numeric pk) — see
     # StudentSourceBriefSerializer.project for why the read side matches.
-    project = serializers.SlugRelatedField(
-        slug_field='public_id',
-        queryset=Project.objects.filter(is_deleted=False, status=Project.Status.ACTIVE),
-        required=False,
-        allow_null=True,
-    )
-    subject = serializers.PrimaryKeyRelatedField(
-        queryset=Subject.objects.filter(is_active=True, education_stage__is_active=True),
-        required=False,
-        allow_null=True,
-    )
+    project = active_project_field()
+    subject = active_subject_field(required=False, allow_null=True)
     name = serializers.CharField(
         required=True,
         allow_blank=False,
@@ -308,17 +299,8 @@ class StudentSourceDetailSerializer(StudentSourceListSerializer):
 class StudentSourceCreateSerializer(serializers.ModelSerializer):
     # Accepts the Project's public_id (not its internal numeric pk) — see
     # StudentSourceBriefSerializer.project for why the read side matches.
-    project = serializers.SlugRelatedField(
-        slug_field='public_id',
-        queryset=Project.objects.filter(is_deleted=False, status=Project.Status.ACTIVE),
-        required=False,
-        allow_null=True,
-    )
-    subject = serializers.PrimaryKeyRelatedField(
-        queryset=Subject.objects.filter(is_active=True, education_stage__is_active=True),
-        required=False,
-        allow_null=True,
-    )
+    project = active_project_field()
+    subject = active_subject_field(required=False, allow_null=True)
     collection = serializers.PrimaryKeyRelatedField(
         queryset=StudentSourceCollection.objects.all(),
         required=False,
@@ -394,17 +376,8 @@ class StudentSourceCreateSerializer(serializers.ModelSerializer):
 class StudentSourceUpdateSerializer(serializers.ModelSerializer):
     # Accepts the Project's public_id (not its internal numeric pk) — see
     # StudentSourceBriefSerializer.project for why the read side matches.
-    project = serializers.SlugRelatedField(
-        slug_field='public_id',
-        queryset=Project.objects.filter(is_deleted=False, status=Project.Status.ACTIVE),
-        required=False,
-        allow_null=True,
-    )
-    subject = serializers.PrimaryKeyRelatedField(
-        queryset=Subject.objects.filter(is_active=True, education_stage__is_active=True),
-        required=False,
-        allow_null=True,
-    )
+    project = active_project_field()
+    subject = active_subject_field(required=False, allow_null=True)
     collection = serializers.PrimaryKeyRelatedField(
         queryset=StudentSourceCollection.objects.all(),
         required=False,
