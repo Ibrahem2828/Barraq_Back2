@@ -36,41 +36,57 @@ def config():
 
 
 def catalogue():
+    """The cards on sale right now, or nothing when payments are not fully set up.
+
+    The switches and the meter are still deployment configuration. The cards
+    themselves, their prices and their token counts, and the words that tell a
+    student where to pay come from rows a super admin edits in the dashboard.
+    A card is offered only while it is switched on and grants tokens; the wallet
+    is closed unless there is somewhere to pay and something to buy.
+    """
     cfg = config()
-    items = cfg.get("packages")
-    instructions = cfg.get("instructions")
+    policy = token_policy.policy()
+    instructions = (policy.payment_instructions or cfg.get("instructions") or "").strip()
+    link = (policy.payment_link or "").strip()
     if not (
         cfg.get("meter") == "input_plus_output_v1"
-        and type(cfg.get("max_job_tokens")) is int
-        and 1 <= cfg["max_job_tokens"] <= 10**8
         and cfg.get("payments") is True
-        and isinstance(instructions, str)
-        and instructions.strip()
-        and isinstance(items, list)
-        and len(items) == 3
+        and 1 <= policy.max_job_tokens <= 10**8
+        and (instructions or link)
     ):
         return []
-    result = {}
-    for item in items:
-        if not isinstance(item, dict):
-            return []
-        code, amount, unit, tokens = (item.get(k) for k in ("code", "amount", "currency", "tokens"))
-        if not (
-            isinstance(code, str)
-            and re.fullmatch("[A-Za-z0-9_-]{1,40}", code)
-            and code not in result
-            and isinstance(amount, str)
-            and re.fullmatch(r"(0|[1-9][0-9]{0,13})\.[0-9]{2}", amount)
-            and Decimal(amount) > 0
-            and isinstance(unit, str)
-            and re.fullmatch("[A-Z]{3}", unit)
-            and type(tokens) is int
-            and 0 < tokens <= 10**10
-        ):
-            return []
-        quote = hashlib.sha256(json.dumps([code, amount, unit, tokens, instructions]).encode()).hexdigest()
-        result[code] = {"code": code, "amount": amount, "currency": unit, "tokens": tokens, "quote": quote}
-    return list(result.values())
+    result = []
+    for row in token_policy.packages(offered_only=True):
+        amount = f"{row.amount:.2f}"
+        # The quote binds a receipt to the terms it was bought on: change a
+        # price or a token count and every receipt still waiting for review
+        # against the old card stops being approvable, so nobody is credited
+        # at a price that no longer exists. The payment text is not part of it.
+        quote = hashlib.sha256(json.dumps([row.code, amount, row.currency, row.tokens]).encode()).hexdigest()
+        result.append(
+            {
+                "code": row.code,
+                "name_ar": row.name_ar,
+                "name_en": row.name_en,
+                "amount": amount,
+                "currency": row.currency,
+                "tokens": row.tokens,
+                "features_ar": row.features_ar or [],
+                "features_en": row.features_en or [],
+                "featured": row.featured,
+                "quote": quote,
+            }
+        )
+    return result
+
+
+def payment_details():
+    """What the student needs to pay: the account link and the words beside it."""
+    policy = token_policy.policy()
+    return {
+        "link": policy.payment_link,
+        "instructions": (policy.payment_instructions or config().get("instructions") or "").strip(),
+    }
 
 
 def student(user):

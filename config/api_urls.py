@@ -5,6 +5,8 @@ from apps.subscriptions import token_policy_api, wallet_api
 urlpatterns = [
     path('subscriptions/wallet/', wallet_api.Wallet.as_view()),
     path('admin/token-policy/', token_policy_api.AdminTokenPolicyView.as_view()),
+    path('admin/token-packages/', token_policy_api.AdminTokenPackagesView.as_view()),
+    path('admin/token-packages/<slug:code>/', token_policy_api.AdminTokenPackageView.as_view()),
     path('subscriptions/wallet/receipts/', wallet_api.Submit.as_view()),
     path('admin/payments/', wallet_api.Queue.as_view()),
     path('admin/payments/export/', wallet_api.Export.as_view()),

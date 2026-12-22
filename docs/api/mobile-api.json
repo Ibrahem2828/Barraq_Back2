@@ -8864,12 +8864,81 @@
         },
         "type": "object"
       },
+      "PatchedTokenPackageRequest": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "amount": {
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,2})?$",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 1,
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "features_ar": {
+            "items": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "features_en": {
+            "items": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "name_ar": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name_en": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "position": {
+            "maximum": 32767,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tokens": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PatchedTokenPolicyRequest": {
         "properties": {
           "max_job_tokens": {
             "maximum": 2147483647,
             "minimum": 0,
             "type": "integer"
+          },
+          "payment_instructions": {
+            "maxLength": 600,
+            "type": "string"
+          },
+          "payment_link": {
+            "format": "uri",
+            "maxLength": 500,
+            "type": "string"
           },
           "welcome_tokens": {
             "format": "int64",
@@ -13770,12 +13839,99 @@
         ],
         "type": "object"
       },
+      "TokenPackage": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "amount": {
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,2})?$",
+            "type": "string"
+          },
+          "code": {
+            "pattern": "^[-a-zA-Z0-9_]+$",
+            "readOnly": true,
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "features_ar": {
+            "items": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "features_en": {
+            "items": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "name_ar": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "name_en": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "position": {
+            "maximum": 32767,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tokens": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "updated": {
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "updated_by_email": {
+            "format": "email",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "code",
+          "name_ar",
+          "name_en",
+          "updated",
+          "updated_by_email"
+        ],
+        "type": "object"
+      },
       "TokenPolicy": {
         "properties": {
           "max_job_tokens": {
             "maximum": 2147483647,
             "minimum": 0,
             "type": "integer"
+          },
+          "payment_instructions": {
+            "maxLength": 600,
+            "type": "string"
+          },
+          "payment_link": {
+            "format": "uri",
+            "maxLength": 500,
+            "type": "string"
           },
           "updated": {
             "format": "date-time",

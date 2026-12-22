@@ -423,7 +423,9 @@ class WalletTests(TransactionTestCase):
     def test_config_disabled_and_wrong_quote(self):
         with override_settings(TOKEN_WALLET={}):
             self.assertEqual(self.client_for(self.one).post(BASE).status_code, 403)
-        with override_settings(TOKEN_WALLET={**CFG, "packages": CFG["packages"][:2]}):
+        # Payments switched off: the cards are rows now, so a closed wallet is
+        # what an incomplete setup looks like.
+        with override_settings(TOKEN_WALLET={**CFG, "payments": False}):
             self.assertEqual(wallet.catalogue(), [])
         with self.assertRaises(ValidationError):
             wallet.submit(self.one, {"reference": "ABC123", "quote": "untrusted"}, image())
