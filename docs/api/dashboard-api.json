@@ -18414,6 +18414,191 @@
         ]
       }
     },
+    "/api/v1/admin/insights/": {
+      "get": {
+        "description": "Global analytics. Amounts are decimal strings by currency. Unsupported metrics are null.",
+        "operationId": "v1_admin_insights_retrieve",
+        "parameters": [
+          {
+            "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/admin/insights/students/": {
+      "get": {
+        "description": "Audited, scoped student directory.",
+        "operationId": "v1_admin_insights_students_retrieve",
+        "parameters": [
+          {
+            "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One-based page, 20 rows per page.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "segment",
+            "schema": {
+              "enum": [
+                "active",
+                "all",
+                "inactive",
+                "low"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "student",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/admin/insights/students/{id}/profile/": {
+      "get": {
+        "description": "Audited student summary and paginated event metadata without content.",
+        "operationId": "v1_admin_insights_students_profile_retrieve",
+        "parameters": [
+          {
+            "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "One-based page, 20 rows per page.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Inclusive server-local calendar date. Maximum range 90 days.",
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      }
+    },
     "/api/v1/admin/invitations/": {
       "get": {
         "description": "Base for every organization-scoped admin resource.\n\nList and retrieve only. Writes are declared per resource, as explicit\nmethods, because each one has to re-resolve its target through the\ncaller's scope -- a generic `create` would take the organization from\nthe request body, which is the single most common way a tenant boundary\nis crossed. Invitations and join requests get no create route at all.\n\nScope is applied in `get_queryset`, so list, retrieve, update, destroy and\nany custom action all inherit it from one place. A detail route that\nforgets to re-check is the classic tenant leak -- it only shows up when\nsomeone tries a neighbour's id, which is to say, in production.",
@@ -20067,6 +20252,178 @@
         ],
         "tags": [
           "Admin Dashboard"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/": {
+      "get": {
+        "operationId": "v1_admin_payments_retrieve",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "enum": [
+                "credited",
+                "pending",
+                "rejected"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/export/": {
+      "get": {
+        "description": "Separate global payments.export grant required.",
+        "operationId": "v1_admin_payments_export_retrieve",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/{id}/decision/": {
+      "post": {
+        "description": "Confirm an independently verified transfer or reject with a reason.",
+        "operationId": "v1_admin_payments_decision_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {},
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "additionalProperties": {},
+                "type": "object"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "additionalProperties": {},
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/{id}/receipt/": {
+      "get": {
+        "description": "Audited private JPEG preview.",
+        "operationId": "v1_admin_payments_receipt_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "v1"
         ]
       }
     },
