@@ -7,12 +7,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
-from apps.ai_integration.serializers import AIJobSerializer
 from apps.common.params import parse_int_param, parse_uuid_param
-from apps.quizzes.selectors import get_user_quiz_detail
-from apps.quizzes.serializers import QuizListSerializer
-from apps.study_plans.selectors import get_user_study_plan_queryset
-from apps.study_plans.serializers import StudyPlanListSerializer
 from apps.subscriptions.services import (
     can_create_collection,
     can_upload_source,
@@ -25,7 +20,8 @@ from .capabilities import (
     get_collection_character_capabilities,
     get_source_character_capabilities,
 )
-from .models import StudentSource, StudentSourceCollection, StudentSourceInteraction
+from .character_actions import CharacterActionsMixin
+from .models import StudentSource, StudentSourceCollection
 from .serializers import (
     SourceCharacterResponseSerializer,
     SourceProcessingQueuedResponseSerializer,
@@ -35,7 +31,6 @@ from .serializers import (
     StudentSourceCollectionListSerializer,
     StudentSourceCreateSerializer,
     StudentSourceDetailSerializer,
-    StudentSourceInteractionSerializer,
     StudentSourceListSerializer,
     StudentSourceUpdateSerializer,
     UseWithCharacterSerializer,
@@ -45,7 +40,7 @@ from .tasks import process_source_task
 
 
 @extend_schema(tags=['Student Sources'])
-class StudentSourceViewSet(viewsets.ModelViewSet):
+class StudentSourceViewSet(CharacterActionsMixin, viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
@@ -226,76 +221,14 @@ class StudentSourceViewSet(viewsets.ModelViewSet):
     )
     @action(detail=True, methods=['post'], url_path='use-with-character')
     def use_with_character(self, request, pk=None):
-        source = self.get_object()
-        serializer = UseWithCharacterSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        result = use_source_with_character(
-            request.user,
-            source,
-            serializer.validated_data['character'],
-            action=serializer.validated_data.get('action'),
-        )
-        return Response(self._build_character_response(result))
+        return self._use_with_character(request)
 
-    @action(detail=True, methods=['post'], url_path='use-with-khota')
-    def use_with_khota(self, request, pk=None):
-        return self._use_with_fixed_character(StudentSourceInteraction.Character.KHOTA)
-
-    @action(detail=True, methods=['post'], url_path='use-with-fahes')
-    def use_with_fahes(self, request, pk=None):
-        return self._use_with_fixed_character(StudentSourceInteraction.Character.FAHES)
-
-    @action(detail=True, methods=['post'], url_path='use-with-rasheed')
-    def use_with_rasheed(self, request, pk=None):
-        return self._use_with_fixed_character(StudentSourceInteraction.Character.RASHEED)
-
-    @action(detail=True, methods=['post'], url_path='use-with-kholasa')
-    def use_with_kholasa(self, request, pk=None):
-        return self._use_with_fixed_character(StudentSourceInteraction.Character.KHOLASA)
-
-    @action(detail=True, methods=['post'], url_path='use-with-sada')
-    def use_with_sada(self, request, pk=None):
-        return self._use_with_fixed_character(StudentSourceInteraction.Character.SADA)
-
-    def _use_with_fixed_character(self, character):
-        source = self.get_object()
-        result = use_source_with_character(self.request.user, source, character)
-        return Response(self._build_character_response(result))
-
-    def _character_is_available(self, source, character):
-        capability = get_source_character_capabilities(source).get(character)
-        return bool(capability and capability.get('available'))
-
-    def _build_character_response(self, result):
-        payload = {
-            key: value
-            for key, value in result.items()
-            if key not in {'interaction', 'study_plan', 'quiz'}
-        }
-
-        ai_job = result.get('ai_job')
-        if ai_job:
-            payload['ai_job'] = AIJobSerializer(ai_job).data
-
-        interaction = result.get('interaction')
-        if interaction:
-            payload['interaction'] = StudentSourceInteractionSerializer(interaction).data
-
-        study_plan = result.get('study_plan')
-        if study_plan:
-            plan = get_user_study_plan_queryset(self.request.user).filter(id=study_plan.id).first()
-            payload['study_plan'] = StudyPlanListSerializer(plan or study_plan).data
-
-        quiz = result.get('quiz')
-        if quiz:
-            quiz = get_user_quiz_detail(self.request.user, quiz.id) or quiz
-            payload['quiz'] = QuizListSerializer(quiz).data
-
-        return payload
+    def run_character_action(self, user, obj, character, action=None):
+        return use_source_with_character(user, obj, character, action=action)
 
 
 @extend_schema(tags=['Student Source Collections'])
-class StudentSourceCollectionViewSet(viewsets.ModelViewSet):
+class StudentSourceCollectionViewSet(CharacterActionsMixin, viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
@@ -414,69 +347,7 @@ class StudentSourceCollectionViewSet(viewsets.ModelViewSet):
     )
     @action(detail=True, methods=['post'], url_path='use-with-character')
     def use_with_character(self, request, pk=None):
-        collection = self.get_object()
-        serializer = UseWithCharacterSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        result = use_collection_with_character(
-            request.user,
-            collection,
-            serializer.validated_data['character'],
-            action=serializer.validated_data.get('action'),
-        )
-        return Response(self._build_character_response(result))
+        return self._use_with_character(request)
 
-    @action(detail=True, methods=['post'], url_path='use-with-khota')
-    def use_with_khota(self, request, pk=None):
-        return self._use_with_fixed_character(StudentSourceInteraction.Character.KHOTA)
-
-    @action(detail=True, methods=['post'], url_path='use-with-fahes')
-    def use_with_fahes(self, request, pk=None):
-        return self._use_with_fixed_character(StudentSourceInteraction.Character.FAHES)
-
-    @action(detail=True, methods=['post'], url_path='use-with-rasheed')
-    def use_with_rasheed(self, request, pk=None):
-        return self._use_with_fixed_character(StudentSourceInteraction.Character.RASHEED)
-
-    @action(detail=True, methods=['post'], url_path='use-with-kholasa')
-    def use_with_kholasa(self, request, pk=None):
-        return self._use_with_fixed_character(StudentSourceInteraction.Character.KHOLASA)
-
-    @action(detail=True, methods=['post'], url_path='use-with-sada')
-    def use_with_sada(self, request, pk=None):
-        return self._use_with_fixed_character(StudentSourceInteraction.Character.SADA)
-
-    def _use_with_fixed_character(self, character):
-        collection = self.get_object()
-        result = use_collection_with_character(self.request.user, collection, character)
-        return Response(self._build_character_response(result))
-
-    def _character_is_available(self, collection, character):
-        capability = get_collection_character_capabilities(collection).get(character)
-        return bool(capability and capability.get('available'))
-
-    def _build_character_response(self, result):
-        payload = {
-            key: value
-            for key, value in result.items()
-            if key not in {'interaction', 'study_plan', 'quiz'}
-        }
-
-        ai_job = result.get('ai_job')
-        if ai_job:
-            payload['ai_job'] = AIJobSerializer(ai_job).data
-
-        interaction = result.get('interaction')
-        if interaction:
-            payload['interaction'] = StudentSourceInteractionSerializer(interaction).data
-
-        study_plan = result.get('study_plan')
-        if study_plan:
-            plan = get_user_study_plan_queryset(self.request.user).filter(id=study_plan.id).first()
-            payload['study_plan'] = StudyPlanListSerializer(plan or study_plan).data
-
-        quiz = result.get('quiz')
-        if quiz:
-            quiz = get_user_quiz_detail(self.request.user, quiz.id) or quiz
-            payload['quiz'] = QuizListSerializer(quiz).data
-
-        return payload
+    def run_character_action(self, user, obj, character, action=None):
+        return use_collection_with_character(user, obj, character, action=action)
