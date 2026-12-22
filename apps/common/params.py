@@ -63,3 +63,27 @@ def parse_date_param(params, name):
         return datetime.date.fromisoformat(value)
     except ValueError:
         raise ValidationError({name: ["Date has wrong format. Use YYYY-MM-DD."]}) from None
+
+
+def filter_by_subject_project_and_fields(queryset, params, exact_fields=()):
+    """Apply the list filters that quizzes and study plans share.
+
+    ``subject`` (integer id) and ``project`` (the project's public id) are
+    understood by every study resource; ``exact_fields`` names the plain
+    text query params that map one-to-one onto a model field of the same
+    name. A param that is missing, empty or malformed is ignored.
+    """
+    subject = parse_int_param(params, 'subject')
+    if subject:
+        queryset = queryset.filter(subject_id=subject)
+
+    project = parse_uuid_param(params, 'project')
+    if project:
+        queryset = queryset.filter(project__public_id=project)
+
+    for field in exact_fields:
+        value = params.get(field)
+        if value:
+            queryset = queryset.filter(**{field: value})
+
+    return queryset
