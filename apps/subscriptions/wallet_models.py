@@ -88,6 +88,10 @@ class TokenPolicy(models.Model):
     welcome_tokens = models.PositiveBigIntegerField(default=45000)
     #: Ceiling held per AI job before it runs. A job may not spend beyond it.
     max_job_tokens = models.PositiveIntegerField(default=60000)
+    #: Where a student pays: the Sham Cash account link (rendered as a QR code
+    #: and as a tappable link) and the plain-words steps shown beside it.
+    payment_link = models.URLField(max_length=500, blank=True, default="")
+    payment_instructions = models.TextField(max_length=600, blank=True, default="")
     updated = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, related_name="+", on_delete=models.PROTECT, null=True, blank=True
@@ -136,4 +140,41 @@ class TokenEntry(models.Model):
                 ),
                 name="token_source_valid",
             ),
+        ]
+
+
+class TokenPackage(models.Model):
+    """One purchasable block of tokens: the three cards on the pricing screen.
+
+    These were ``TOKEN_WALLET["packages"]``, so changing a price or a token
+    count meant editing a secret and redeploying. They now live in rows a super
+    admin edits from the dashboard. The rows are never created or deleted
+    through the API: the product is exactly three cards, so an admin can only
+    change what is on them and switch each on or off. A card that is off, or
+    that still grants no tokens, is simply not offered.
+    """
+
+    code = models.SlugField(max_length=40, primary_key=True)
+    name_ar = models.CharField(max_length=60)
+    name_en = models.CharField(max_length=60)
+    amount = models.DecimalField(max_digits=16, decimal_places=2)
+    currency = models.CharField(max_length=3, default="SYP")
+    tokens = models.PositiveBigIntegerField(default=0)
+    #: Short bullet lines shown on the card, in the student's language order.
+    features_ar = models.JSONField(default=list, blank=True)
+    features_en = models.JSONField(default=list, blank=True)
+    #: The card drawn with the "most chosen" ribbon. At most one.
+    featured = models.BooleanField(default=False)
+    position = models.PositiveSmallIntegerField(default=0)
+    active = models.BooleanField(default=False)
+    updated = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, related_name="+", on_delete=models.PROTECT, null=True, blank=True
+    )
+
+    class Meta:
+        ordering = ["position", "code"]
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="token_package_amount_positive"),
+            models.CheckConstraint(condition=Q(tokens__lte=10**10), name="token_package_tokens_ceiling"),
         ]

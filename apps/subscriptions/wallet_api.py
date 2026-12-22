@@ -88,7 +88,8 @@ class Wallet(Private):
             dict(
                 **wallet.balances(user),
                 packages=offers,
-                instructions=wallet.config()["instructions"] if offers else "",
+                instructions=wallet.payment_details()["instructions"] if offers else "",
+                payment=wallet.payment_details() if offers else {"link": "", "instructions": ""},
                 welcome=token_policy.welcome_tokens(),
                 plan_tokens_per_period=plan_tokens(user),
                 claimed=TokenEntry.objects.filter(owner=user, kind="welcome").exists(),

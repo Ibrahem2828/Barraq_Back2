@@ -315,5 +315,6 @@ from .wallet_models import (  # noqa: E402,F401
     SettlementClaim,
     TokenEntry,
     TokenHold,
+    TokenPackage,
     TokenPolicy,
 )

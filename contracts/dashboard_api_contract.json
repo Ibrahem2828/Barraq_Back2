@@ -13,8 +13,8 @@
     "api_base_url_env": "PUBLIC_API_BASE_URL",
     "audience": "dashboard",
     "compatible_backend_contract_version": "2.0",
-    "generated_at": "2026-12-21T21:01:25+00:00",
-    "generated_from_backend_commit": "cfd8b1ac939b4d1c211dbe00b1c087b1e85b0c77",
+    "generated_at": "2026-12-22T21:09:06+00:00",
+    "generated_from_backend_commit": "49348fea256d84d6deadcd21c35c4970248e965b",
     "name": "Baraq Dashboard API Contract",
     "notes": [
       "Generated deterministically from the current Django URLConf, DRF Spectacular schema and source-reviewed dynamic view behavior.",
@@ -23358,6 +23358,267 @@
         ],
         "serializer": null,
         "url_file": "config/urls.py; config/api_urls.py; apps/subscriptions/urls.py",
+        "view": "apps.subscriptions.token_policy_api.AdminTokenPackagesView"
+      },
+      "content_type": null,
+      "content_types": [],
+      "description": "The three token cards, on or off.",
+      "domain": "v1",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_admin_token_packages_list",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "GET",
+      "name": "v1_admin_token_packages_list",
+      "notes": [],
+      "ownership": {
+        "required": false,
+        "rule": "No per-resource ownership check; access is governed by dashboard RBAC."
+      },
+      "pagination": null,
+      "path": "/api/v1/admin/token-packages/",
+      "path_parameters": [],
+      "query_parameters": [],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": false,
+        "schema": null
+      },
+      "response_envelope": {
+        "applied": true,
+        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
+        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
+        "request_id_field": "request_id when a request exists"
+      },
+      "responses": {
+        "200": {
+          "content_types": [
+            "application/json"
+          ],
+          "description": "",
+          "schema": {
+            "items": {
+              "$ref": "#/resources/TokenPackage/schema"
+            },
+            "type": "array"
+          }
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "dashboard",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [
+          "IsAdminDashboardUser",
+          "HasAdminPermission",
+          "tokens.configure"
+        ],
+        "required": true,
+        "roles": [
+          "admin",
+          "support",
+          "super_admin"
+        ],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": null,
+        "permission": [
+          "apps.admin_dashboard.permissions.IsAdminDashboardUser",
+          "apps.admin_dashboard.permissions.HasAdminPermission"
+        ],
+        "serializer": null,
+        "url_file": "config/urls.py; config/api_urls.py; apps/subscriptions/urls.py",
+        "view": "apps.subscriptions.token_policy_api.AdminTokenPackageView"
+      },
+      "content_type": [
+        "application/json",
+        "application/x-www-form-urlencoded",
+        "multipart/form-data"
+      ],
+      "content_types": [
+        "application/json",
+        "application/x-www-form-urlencoded",
+        "multipart/form-data"
+      ],
+      "description": "Edit one token card: its words, price, token count and whether it is on sale.",
+      "domain": "v1",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Use one of the parser-supported request representations.",
+          "name": "Content-Type",
+          "required": true,
+          "schema": {
+            "enum": [
+              "application/json",
+              "application/x-www-form-urlencoded",
+              "multipart/form-data"
+            ],
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_admin_token_packages_partial_update",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "PATCH",
+      "name": "v1_admin_token_packages_partial_update",
+      "notes": [],
+      "ownership": {
+        "required": false,
+        "rule": "No per-resource ownership check; access is governed by dashboard RBAC."
+      },
+      "pagination": null,
+      "path": "/api/v1/admin/token-packages/{code}/",
+      "path_parameters": [
+        {
+          "description": null,
+          "name": "code",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "query_parameters": [],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": false,
+        "schema": {
+          "$ref": "#/resources/PatchedTokenPackageRequest/schema"
+        }
+      },
+      "response_envelope": {
+        "applied": true,
+        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
+        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
+        "request_id_field": "request_id when a request exists"
+      },
+      "responses": {
+        "200": {
+          "content_types": [
+            "application/json"
+          ],
+          "description": "",
+          "schema": {
+            "$ref": "#/resources/TokenPackage/schema"
+          }
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "dashboard",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [
+          "IsAdminDashboardUser",
+          "HasAdminPermission",
+          "tokens.configure"
+        ],
+        "required": true,
+        "roles": [
+          "admin",
+          "support",
+          "super_admin"
+        ],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": null,
+        "permission": [
+          "apps.admin_dashboard.permissions.IsAdminDashboardUser",
+          "apps.admin_dashboard.permissions.HasAdminPermission"
+        ],
+        "serializer": null,
+        "url_file": "config/urls.py; config/api_urls.py; apps/subscriptions/urls.py",
         "view": "apps.subscriptions.token_policy_api.AdminTokenPolicyView"
       },
       "content_type": null,
@@ -23483,7 +23744,7 @@
         "application/x-www-form-urlencoded",
         "multipart/form-data"
       ],
-      "description": "Set the welcome grant and the per-job token ceiling.",
+      "description": "Set the welcome grant, the per-job token ceiling and where students pay.",
       "domain": "v1",
       "headers": [
         {
@@ -48141,6 +48402,230 @@
         "type": "object"
       }
     },
+    "PatchedTokenPackageRequest": {
+      "fields": [
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": 60,
+          "maximum": null,
+          "min_length": 1,
+          "minimum": null,
+          "name": "name_ar",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": 60,
+          "maximum": null,
+          "min_length": 1,
+          "minimum": null,
+          "name": "name_en",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": "decimal",
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "amount",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": 3,
+          "maximum": null,
+          "min_length": 1,
+          "minimum": null,
+          "name": "currency",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": "int64",
+          "max_length": null,
+          "maximum": 9223372036854775807,
+          "min_length": null,
+          "minimum": 0,
+          "name": "tokens",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "integer",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "features_ar",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "array",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "features_en",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "array",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "featured",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "boolean",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": 32767,
+          "min_length": null,
+          "minimum": 0,
+          "name": "position",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "integer",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "active",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "boolean",
+          "write_only": false
+        }
+      ],
+      "schema": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "amount": {
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,2})?$",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 1,
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "features_ar": {
+            "items": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "features_en": {
+            "items": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "name_ar": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name_en": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "position": {
+            "maximum": 32767,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tokens": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
     "PatchedTokenPolicyRequest": {
       "fields": [
         {
@@ -48174,6 +48659,38 @@
           "required": false,
           "type": "integer",
           "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": "uri",
+          "max_length": 500,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "payment_link",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": 600,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "payment_instructions",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "string",
+          "write_only": false
         }
       ],
       "schema": {
@@ -48182,6 +48699,15 @@
             "maximum": 2147483647,
             "minimum": 0,
             "type": "integer"
+          },
+          "payment_instructions": {
+            "maxLength": 600,
+            "type": "string"
+          },
+          "payment_link": {
+            "format": "uri",
+            "maxLength": 500,
+            "type": "string"
           },
           "welcome_tokens": {
             "format": "int64",
@@ -53224,6 +53750,296 @@
         "type": "string"
       }
     },
+    "TokenPackage": {
+      "fields": [
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "code",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": 60,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "name_ar",
+          "nullable": false,
+          "read_only": false,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": 60,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "name_en",
+          "nullable": false,
+          "read_only": false,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": "decimal",
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "amount",
+          "nullable": false,
+          "read_only": false,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": 3,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "currency",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": "int64",
+          "max_length": null,
+          "maximum": 9223372036854775807,
+          "min_length": null,
+          "minimum": 0,
+          "name": "tokens",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "integer",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "features_ar",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "array",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "features_en",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "array",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "featured",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "boolean",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": 32767,
+          "min_length": null,
+          "minimum": 0,
+          "name": "position",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "integer",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "active",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "boolean",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": "date-time",
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "updated",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": "email",
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "updated_by_email",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        }
+      ],
+      "schema": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "amount": {
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,2})?$",
+            "type": "string"
+          },
+          "code": {
+            "pattern": "^[-a-zA-Z0-9_]+$",
+            "readOnly": true,
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "features_ar": {
+            "items": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "features_en": {
+            "items": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "name_ar": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "name_en": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "position": {
+            "maximum": 32767,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tokens": {
+            "format": "int64",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "updated": {
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "updated_by_email": {
+            "format": "email",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "code",
+          "name_ar",
+          "name_en",
+          "updated",
+          "updated_by_email"
+        ],
+        "type": "object"
+      }
+    },
     "TokenPolicy": {
       "fields": [
         {
@@ -53256,6 +54072,38 @@
           "read_only": false,
           "required": false,
           "type": "integer",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": "uri",
+          "max_length": 500,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "payment_link",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": 600,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "payment_instructions",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "string",
           "write_only": false
         },
         {
@@ -53297,6 +54145,15 @@
             "maximum": 2147483647,
             "minimum": 0,
             "type": "integer"
+          },
+          "payment_instructions": {
+            "maxLength": 600,
+            "type": "string"
+          },
+          "payment_link": {
+            "format": "uri",
+            "maxLength": 500,
+            "type": "string"
           },
           "updated": {
             "format": "date-time",

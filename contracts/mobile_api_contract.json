@@ -13,8 +13,8 @@
     "api_base_url_env": "PUBLIC_API_BASE_URL",
     "audience": "mobile",
     "compatible_backend_contract_version": "2.0",
-    "generated_at": "2026-12-21T21:01:25+00:00",
-    "generated_from_backend_commit": "cfd8b1ac939b4d1c211dbe00b1c087b1e85b0c77",
+    "generated_at": "2026-12-22T21:09:05+00:00",
+    "generated_from_backend_commit": "49348fea256d84d6deadcd21c35c4970248e965b",
     "name": "Baraq Mobile API Contract",
     "notes": [
       "Generated deterministically from the current Django URLConf, DRF Spectacular schema and source-reviewed dynamic view behavior.",

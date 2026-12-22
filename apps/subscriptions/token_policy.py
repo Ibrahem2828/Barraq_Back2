@@ -14,11 +14,14 @@ state would be a number nobody spends.
 
 from __future__ import annotations
 
+import re
+from decimal import Decimal
+
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from .wallet_models import TokenEntry, TokenPolicy
+from .wallet_models import TokenEntry, TokenPackage, TokenPolicy
 
 
 def policy() -> TokenPolicy:
@@ -95,3 +98,87 @@ def grant_plan_tokens(subscription) -> TokenEntry | None:
         )
         return entry
     return None
+
+
+#: The three cards, in the order they are drawn. Names are the product's, the
+#: prices are the owner's first figures in new Syrian pounds; the token counts
+#: are deliberately left at zero. A card that grants nothing is not offered, so
+#: the wallet cannot sell a number nobody has chosen yet.
+DEFAULT_PACKAGES = (
+    ("pro", "برو", "Pro", "500.00", False),
+    ("plus", "بلس", "Plus", "750.00", True),
+    ("ultra", "ألترا", "Ultra", "1000.00", False),
+)
+
+
+def _legacy_packages():
+    """``TOKEN_WALLET["packages"]`` as rows, or None unless all three are valid."""
+    items = (getattr(settings, "TOKEN_WALLET", None) or {}).get("packages")
+    if not (isinstance(items, list) and len(items) == 3):
+        return None
+    rows = []
+    for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            return None
+        code, amount, unit, tokens = (item.get(k) for k in ("code", "amount", "currency", "tokens"))
+        if not (
+            isinstance(code, str)
+            and re.fullmatch("[A-Za-z0-9_-]{1,40}", code)
+            and isinstance(amount, str)
+            and re.fullmatch(r"(0|[1-9][0-9]{0,13})\.[0-9]{2}", amount)
+            and Decimal(amount) > 0
+            and isinstance(unit, str)
+            and re.fullmatch("[A-Z]{3}", unit)
+            and type(tokens) is int
+            and 0 < tokens <= 10**10
+        ):
+            return None
+        rows.append(
+            {
+                "code": code,
+                "name_ar": code,
+                "name_en": code,
+                "amount": amount,
+                "currency": unit,
+                "tokens": tokens,
+                "position": index,
+                "active": True,
+            }
+        )
+    return rows if len({r["code"] for r in rows}) == 3 else None
+
+
+@transaction.atomic
+def ensure_packages() -> None:
+    """Create the three rows the first time anyone looks.
+
+    Like ``policy()``, the rows are born from whatever the deployment already
+    carried: a ``TOKEN_WALLET["packages"]`` list of exactly three valid entries
+    is adopted (and switched on, since someone chose those numbers). Otherwise
+    the defaults above are created switched off. After that the table is the
+    only source and the environment is ignored, so an admin's edit is never
+    undone by the next deploy.
+    """
+    if TokenPackage.objects.exists():
+        return
+    rows = _legacy_packages() or [
+        {
+            "code": code,
+            "name_ar": ar,
+            "name_en": en,
+            "amount": amount,
+            "featured": featured,
+            "position": index,
+            "active": False,
+        }
+        for index, (code, ar, en, amount, featured) in enumerate(DEFAULT_PACKAGES)
+    ]
+    for row in rows:
+        TokenPackage.objects.get_or_create(code=row["code"], defaults=row)
+
+
+def packages(*, offered_only: bool = False):
+    """The three rows in card order; with ``offered_only``, just the ones on sale."""
+    ensure_packages()
+    rows = TokenPackage.objects.all()
+    return rows.filter(active=True, tokens__gt=0) if offered_only else rows
