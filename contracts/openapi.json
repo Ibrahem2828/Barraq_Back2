@@ -33339,31 +33339,8 @@
       }
     },
     "/api/v1/users/me/": {
-      "delete": {
-        "description": "Permanently deletes the caller's own account (self-service, GDPR/app-store style account deletion). Soft-deletes and anonymizes the account (email/name/phone are cleared, the row is kept only for legal/audit purposes tied to unrelated records), revokes every outstanding refresh token, and immediately prevents any further authentication as this user -- including with an access token issued before the call that has not yet expired. Idempotent: calling it again (were that ever possible -- it isn't, once the account can no longer authenticate) is a safe no-op.",
-        "operationId": "v1_users_me_destroy",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MessageResponse"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "jwtAuth": []
-          }
-        ],
-        "tags": [
-          "Users"
-        ]
-      },
       "get": {
+        "description": "The caller's own profile: read and edit, never delete.\n\nThere is deliberately no DELETE here. The welcome token grant and the free\nplan are keyed on the account, and erasing the account freed its e-mail\naddress, so delete-then-register-again meant a fresh grant every time.\nA student who wants an account removed asks support; an operator can erase\none with ``delete_user_account`` (see its note about what that frees).",
         "operationId": "v1_users_me_retrieve",
         "responses": {
           "200": {
@@ -33387,6 +33364,7 @@
         ]
       },
       "patch": {
+        "description": "The caller's own profile: read and edit, never delete.\n\nThere is deliberately no DELETE here. The welcome token grant and the free\nplan are keyed on the account, and erasing the account freed its e-mail\naddress, so delete-then-register-again meant a fresh grant every time.\nA student who wants an account removed asks support; an operator can erase\none with ``delete_user_account`` (see its note about what that frees).",
         "operationId": "v1_users_me_partial_update",
         "requestBody": {
           "content": {

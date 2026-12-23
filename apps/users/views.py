@@ -8,7 +8,7 @@ from django.db import transaction
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema, extend_schema_view, inline_serializer
+from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import generics, permissions, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -34,7 +34,6 @@ from .serializers import (
     VerifyEmailOTPSerializer,
 )
 from .services import (
-    delete_user_account,
     issue_email_otp,
     resend_cooldown_remaining_seconds,
     resend_pending_registration,
@@ -135,32 +134,23 @@ class ThrottledTokenVerifyView(TokenVerifyView):
     throttle_scope = "token_refresh"
 
 
-@extend_schema_view(
-    delete=extend_schema(
-        tags=["Users"],
-        request=None,
-        responses={200: MESSAGE_RESPONSE},
-        description="Permanently deletes the caller's own account (self-service, GDPR/app-store "
-        "style account deletion). Soft-deletes and anonymizes the account (email/name/phone "
-        "are cleared, the row is kept only for legal/audit purposes tied to unrelated records), "
-        "revokes every outstanding refresh token, and immediately prevents any further "
-        "authentication as this user -- including with an access token issued before the call "
-        "that has not yet expired. Idempotent: calling it again (were that ever possible -- it "
-        "isn't, once the account can no longer authenticate) is a safe no-op.",
-    ),
-)
 @extend_schema(tags=["Users"])
 class UserMeView(generics.RetrieveUpdateAPIView):
+    """The caller's own profile: read and edit, never delete.
+
+    There is deliberately no DELETE here. The welcome token grant and the free
+    plan are keyed on the account, and erasing the account freed its e-mail
+    address, so delete-then-register-again meant a fresh grant every time.
+    A student who wants an account removed asks support; an operator can erase
+    one with ``delete_user_account`` (see its note about what that frees).
+    """
+
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
-    http_method_names = ["get", "patch", "delete", "head", "options"]
+    http_method_names = ["get", "patch", "head", "options"]
 
     def get_object(self):
         return self.request.user
-
-    def delete(self, request, *args, **kwargs):
-        delete_user_account(request.user)
-        return Response({"message": "Your account has been deleted."})
 
 
 @extend_schema(tags=["Auth"], request=LogoutSerializer, responses={204: None, 400: OpenApiTypes.OBJECT})
