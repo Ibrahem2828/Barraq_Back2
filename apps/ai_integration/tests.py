@@ -38,7 +38,7 @@ from apps.summaries.models import Summary
 from .client import AIServiceClient, AIServiceError
 from .error_codes import ErrorCode
 from .materializers import _create_derived_text_source, materialize_job
-from .models import AIJob, AIJobDispatchOutbox, AIWebhookEvent
+from .models import AIFeedback, AIJob, AIJobDispatchOutbox, AIWebhookEvent
 from .security import InternalAuthenticationError, make_service_signature, verify_internal_request
 from .services import (
     AI_STAGE_MAP,
@@ -695,6 +695,75 @@ class AIIntegrationApiTests(APITestCase):
         self.assertEqual(response.data['provider_snapshot'], 'openai')
         self.assertEqual(response.data['model_snapshot'], 'gpt-5-mini')
         self.assertEqual(response.data['prompt_version_snapshot'], 'fahes@1.0.0')
+
+    def test_feedback_get_returns_only_the_callers_own_rating(self):
+        job = self._quiz_ready_job('feedback-get')
+        complete_job(job, {'questions': [{
+            'question': "What does Newton's first law describe?",
+            'choices': ['Inertia', 'Photosynthesis'],
+            'correct_answer_index': 0,
+        }]}, {'provider': {'account': 'openai', 'model': 'gpt-5-mini'}, 'prompt': {'version': 'fahes@1.0.0'}})
+        self.authenticate()
+        url = reverse('ai-job-feedback', args=[job.public_id])
+        # Nothing submitted yet: 404 rather than an empty 200 the client could misread as a rating.
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
+
+        first = self.client.post(url, {
+            'rating': 4,
+            'is_helpful': True,
+            'feedback_type': 'unclear',
+            'reason_codes': ['unclear', 'too_long'],
+            'comment': 'أوضح أكثر',
+        }, format='json')
+        self.assertEqual(first.status_code, status.HTTP_201_CREATED)
+        own = self.client.get(url)
+        self.assertEqual(own.status_code, status.HTTP_200_OK)
+        self.assertEqual(own.data['rating'], 4)
+        self.assertTrue(own.data['is_helpful'])
+        self.assertEqual(own.data['feedback_type'], 'unclear')
+        self.assertEqual(own.data['reason_codes'], ['unclear', 'too_long'])
+        self.assertEqual(own.data['comment'], 'أوضح أكثر')
+        self.assertNotIn('user', own.data)
+
+        # Re-rating replaces the same row (one rating per user and job); GET reflects the update.
+        second = self.client.post(url, {
+            'rating': 2, 'is_helpful': False, 'feedback_type': 'incorrect',
+            'reason_codes': ['incorrect'], 'comment': '',
+        }, format='json')
+        self.assertEqual(second.status_code, status.HTTP_200_OK)
+        self.assertEqual(AIFeedback.objects.filter(job=job).count(), 1)
+        self.assertEqual(self.client.get(url).data['rating'], 2)
+
+        # Another user cannot read the job or its rating, and cannot overwrite it.
+        self.client.force_authenticate(user=self.other)
+        self.assertIn(self.client.get(url).status_code, (status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND))
+        self.assertIn(self.client.post(url, {'rating': 5, 'is_helpful': True}, format='json').status_code,
+                      (status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND))
+        self.assertEqual(AIFeedback.objects.filter(job=job).count(), 1)
+        self.assertEqual(AIFeedback.objects.get(job=job).rating, 2)
+
+    def test_feedback_bounds_reason_codes_and_rejects_unknown_feedback_type(self):
+        # feedback_type must stay inside the stored choices; reason_codes are a
+        # bounded list (at most 20 short entries) shared with the AI service.
+        job = self._quiz_ready_job('feedback-codes')
+        complete_job(job, {'questions': [{
+            'question': "What does Newton's first law describe?",
+            'choices': ['Inertia', 'Photosynthesis'],
+            'correct_answer_index': 0,
+        }]}, {'provider': {'account': 'openai', 'model': 'gpt-5-mini'}, 'prompt': {'version': 'fahes@1.0.0'}})
+        self.authenticate()
+        url = reverse('ai-job-feedback', args=[job.public_id])
+        bad_type = self.client.post(url, {'rating': 5, 'is_helpful': True, 'feedback_type': 'not-a-type'}, format='json')
+        self.assertEqual(bad_type.status_code, status.HTTP_400_BAD_REQUEST)
+        accepted = self.client.post(url, {
+            'rating': 1, 'is_helpful': False, 'feedback_type': 'incorrect',
+            'reason_codes': ['incorrect', 'not_grounded', 'too_hard'],
+            'comment': 'الإجابة الصحيحة غير صحيحة',
+        }, format='json')
+        self.assertEqual(accepted.status_code, status.HTTP_201_CREATED)
+        stored = AIFeedback.objects.get(job=job)
+        self.assertEqual(stored.reason_codes, ['incorrect', 'not_grounded', 'too_hard'])
+        self.assertEqual(stored.comment, 'الإجابة الصحيحة غير صحيحة')
 
     def test_sada_creates_a_derived_text_source_usable_by_other_characters(self):
         # Sada is a premium-only character (see DEFAULT_PLANS['free']['features']),

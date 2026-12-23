@@ -176,9 +176,17 @@ class AIJobViewSet(viewsets.GenericViewSet):
         )
         return Response(AIJobSerializer(job).data)
 
-    @action(detail=True, methods=['post'], url_path='feedback')
+    @action(detail=True, methods=['get', 'post'], url_path='feedback')
     def feedback(self, request, public_id=None):
         job = self.get_object()
+        if request.method == 'GET':
+            # The caller's own rating for this job, if they already gave one.
+            # Only the owner sees it (the job itself is already owner-scoped
+            # by get_object(); the feedback lookup is scoped to request.user).
+            feedback = AIFeedback.objects.filter(job=job, user=request.user).first()
+            if feedback is None:
+                raise NotFound('No feedback has been submitted for this job yet.')
+            return Response(AIFeedbackSerializer(feedback).data)
         if job.status != AIJob.Status.COMPLETED:
             return Response({'detail': 'Feedback is accepted only for completed AI jobs.'}, status=status.HTTP_409_CONFLICT)
         serializer = AIFeedbackSerializer(data=request.data)
