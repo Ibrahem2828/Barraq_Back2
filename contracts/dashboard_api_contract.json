@@ -13,8 +13,8 @@
     "api_base_url_env": "PUBLIC_API_BASE_URL",
     "audience": "dashboard",
     "compatible_backend_contract_version": "2.0",
-    "generated_at": "2026-12-22T21:09:06+00:00",
-    "generated_from_backend_commit": "49348fea256d84d6deadcd21c35c4970248e965b",
+    "generated_at": "2026-12-23T20:40:19+00:00",
+    "generated_from_backend_commit": "1af8624bf3e3ec0155789a02a3a430d2d630b8b0",
     "name": "Baraq Dashboard API Contract",
     "notes": [
       "Generated deterministically from the current Django URLConf, DRF Spectacular schema and source-reviewed dynamic view behavior.",
@@ -26623,6 +26623,13 @@
         "custom"
       ]
     },
+    "BlankEnum": {
+      "nullable": false,
+      "type": null,
+      "values": [
+        ""
+      ]
+    },
     "ClassAssignmentStatusEnum": {
       "nullable": false,
       "type": "string",
@@ -26667,6 +26674,15 @@
         "lesson",
         "exam",
         "other"
+      ]
+    },
+    "FacultyEnum": {
+      "nullable": false,
+      "type": "string",
+      "values": [
+        "medicine",
+        "pharmacy",
+        "dentistry"
       ]
     },
     "FeedbackTypeEnum": {
@@ -34547,6 +34563,14 @@
         "type": "string"
       }
     },
+    "BlankEnum": {
+      "fields": [],
+      "schema": {
+        "enum": [
+          ""
+        ]
+      }
+    },
     "ChangePasswordRequest": {
       "fields": [
         {
@@ -38577,6 +38601,38 @@
           "default": null,
           "description": null,
           "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "faculty",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": null,
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": 32767,
+          "min_length": null,
+          "minimum": 0,
+          "name": "study_year",
+          "nullable": true,
+          "read_only": false,
+          "required": false,
+          "type": "integer",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
           "format": "date-time",
           "max_length": null,
           "maximum": null,
@@ -38616,6 +38672,16 @@
           "description": {
             "type": "string"
           },
+          "faculty": {
+            "oneOf": [
+              {
+                "$ref": "#/resources/FacultyEnum/schema"
+              },
+              {
+                "$ref": "#/resources/BlankEnum/schema"
+              }
+            ]
+          },
           "id": {
             "readOnly": true,
             "type": "integer"
@@ -38630,6 +38696,12 @@
           "order": {
             "maximum": 32767,
             "minimum": 0,
+            "type": "integer"
+          },
+          "study_year": {
+            "maximum": 32767,
+            "minimum": 0,
+            "nullable": true,
             "type": "integer"
           },
           "updated_at": {
@@ -38712,12 +38784,54 @@
           "required": false,
           "type": "boolean",
           "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "faculty",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": null,
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": 32767,
+          "min_length": null,
+          "minimum": 0,
+          "name": "study_year",
+          "nullable": true,
+          "read_only": false,
+          "required": false,
+          "type": "integer",
+          "write_only": false
         }
       ],
       "schema": {
         "properties": {
           "description": {
             "type": "string"
+          },
+          "faculty": {
+            "oneOf": [
+              {
+                "$ref": "#/resources/FacultyEnum/schema"
+              },
+              {
+                "$ref": "#/resources/BlankEnum/schema"
+              }
+            ]
           },
           "is_active": {
             "type": "boolean"
@@ -38730,6 +38844,12 @@
           "order": {
             "maximum": 32767,
             "minimum": 0,
+            "type": "integer"
+          },
+          "study_year": {
+            "maximum": 32767,
+            "minimum": 0,
+            "nullable": true,
             "type": "integer"
           }
         },
@@ -38747,6 +38867,18 @@
           "lesson",
           "exam",
           "other"
+        ],
+        "type": "string"
+      }
+    },
+    "FacultyEnum": {
+      "fields": [],
+      "schema": {
+        "description": "* `medicine` - Medicine\n* `pharmacy` - Pharmacy\n* `dentistry` - Dentistry",
+        "enum": [
+          "medicine",
+          "pharmacy",
+          "dentistry"
         ],
         "type": "string"
       }
@@ -47594,12 +47726,54 @@
           "required": false,
           "type": "boolean",
           "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "faculty",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": null,
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": 32767,
+          "min_length": null,
+          "minimum": 0,
+          "name": "study_year",
+          "nullable": true,
+          "read_only": false,
+          "required": false,
+          "type": "integer",
+          "write_only": false
         }
       ],
       "schema": {
         "properties": {
           "description": {
             "type": "string"
+          },
+          "faculty": {
+            "oneOf": [
+              {
+                "$ref": "#/resources/FacultyEnum/schema"
+              },
+              {
+                "$ref": "#/resources/BlankEnum/schema"
+              }
+            ]
           },
           "is_active": {
             "type": "boolean"
@@ -47612,6 +47786,12 @@
           "order": {
             "maximum": 32767,
             "minimum": 0,
+            "type": "integer"
+          },
+          "study_year": {
+            "maximum": 32767,
+            "minimum": 0,
+            "nullable": true,
             "type": "integer"
           }
         },

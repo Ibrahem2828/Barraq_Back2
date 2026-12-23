@@ -91,4 +91,4 @@ class OpenAPISurfaceTests(TestCase):
         # student profile); then 2 for reading and setting the global token
         # policy (the welcome grant and the per-job ceiling).
         # Pinned so a new endpoint cannot quietly skip this sweep.
-        self.assertEqual(exercised, 425)
+        self.assertEqual(exercised, 429)
