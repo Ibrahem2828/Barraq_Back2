@@ -4,11 +4,22 @@ from django.db import models
 from apps.common.models import BaseModel
 
 
+class FacultyChoices(models.TextChoices):
+    MEDICINE = 'medicine', 'Medicine'
+    PHARMACY = 'pharmacy', 'Pharmacy'
+    DENTISTRY = 'dentistry', 'Dentistry'
+
+
 class EducationStage(BaseModel):
     name = models.CharField(max_length=120, unique=True)
     description = models.TextField(blank=True)
     order = models.PositiveSmallIntegerField(default=1, db_index=True)
     is_active = models.BooleanField(default=True)
+    # University health faculties: one stage per (faculty, year), so the
+    # stage-subjects projects of a student are exactly that year's subjects.
+    # Blank for school stages.
+    faculty = models.CharField(max_length=20, choices=FacultyChoices.choices, blank=True)
+    study_year = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ('order', 'id')

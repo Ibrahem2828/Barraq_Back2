@@ -13,8 +13,8 @@
     "api_base_url_env": "PUBLIC_API_BASE_URL",
     "audience": "mobile",
     "compatible_backend_contract_version": "2.0",
-    "generated_at": "2026-12-22T21:09:05+00:00",
-    "generated_from_backend_commit": "49348fea256d84d6deadcd21c35c4970248e965b",
+    "generated_at": "2026-12-23T20:40:19+00:00",
+    "generated_from_backend_commit": "1af8624bf3e3ec0155789a02a3a430d2d630b8b0",
     "name": "Baraq Mobile API Contract",
     "notes": [
       "Generated deterministically from the current Django URLConf, DRF Spectacular schema and source-reviewed dynamic view behavior.",
@@ -21557,6 +21557,489 @@
         "permission": [
           "rest_framework.permissions.IsAuthenticated"
         ],
+        "serializer": "apps.students.serializers.StudentExamSerializer",
+        "url_file": "config/urls.py; config/api_urls.py; apps/students/urls.py",
+        "view": "apps.students.views.StudentExamListCreateView"
+      },
+      "content_type": null,
+      "content_types": [],
+      "description": "",
+      "domain": "students",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_students_exams_list",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "GET",
+      "name": "v1_students_exams_list",
+      "notes": [],
+      "ownership": {
+        "required": true,
+        "rule": "The endpoint is bound to request.user."
+      },
+      "pagination": {
+        "default_page_size": 20,
+        "maximum_page_size": 100,
+        "meta": [
+          "count",
+          "next",
+          "previous"
+        ],
+        "page_query_parameter": "page",
+        "page_size_query_parameter": "page_size",
+        "type": "page_number",
+        "wrapped_data_location": "data"
+      },
+      "path": "/api/v1/students/exams/",
+      "path_parameters": [],
+      "query_parameters": [
+        {
+          "description": "رقم الصفحة ضمن النتائج المقسمة.",
+          "name": "page",
+          "required": false,
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "description": "عدد النتائج التي يجب إرجاعها في كل صفحة.",
+          "name": "page_size",
+          "required": false,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": false,
+        "schema": null
+      },
+      "response_envelope": {
+        "applied": true,
+        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
+        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
+        "request_id_field": "request_id when a request exists"
+      },
+      "responses": {
+        "200": {
+          "content_types": [
+            "application/json"
+          ],
+          "description": "",
+          "schema": {
+            "$ref": "#/resources/PaginatedStudentExamList/schema"
+          }
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "mobile",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [],
+        "required": true,
+        "roles": [],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": null,
+        "permission": [
+          "rest_framework.permissions.IsAuthenticated"
+        ],
+        "serializer": "apps.students.serializers.StudentExamSerializer",
+        "url_file": "config/urls.py; config/api_urls.py; apps/students/urls.py",
+        "view": "apps.students.views.StudentExamListCreateView"
+      },
+      "content_type": [
+        "application/json",
+        "application/x-www-form-urlencoded",
+        "multipart/form-data"
+      ],
+      "content_types": [
+        "application/json",
+        "application/x-www-form-urlencoded",
+        "multipart/form-data"
+      ],
+      "description": "",
+      "domain": "students",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Use one of the parser-supported request representations.",
+          "name": "Content-Type",
+          "required": true,
+          "schema": {
+            "enum": [
+              "application/json",
+              "application/x-www-form-urlencoded",
+              "multipart/form-data"
+            ],
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_students_exams_create",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "POST",
+      "name": "v1_students_exams_create",
+      "notes": [],
+      "ownership": {
+        "required": true,
+        "rule": "The endpoint is bound to request.user."
+      },
+      "pagination": null,
+      "path": "/api/v1/students/exams/",
+      "path_parameters": [],
+      "query_parameters": [],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": true,
+        "schema": {
+          "$ref": "#/resources/StudentExamRequest/schema"
+        }
+      },
+      "response_envelope": {
+        "applied": true,
+        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
+        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
+        "request_id_field": "request_id when a request exists"
+      },
+      "responses": {
+        "201": {
+          "content_types": [
+            "application/json"
+          ],
+          "description": "",
+          "schema": {
+            "$ref": "#/resources/StudentExam/schema"
+          }
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "mobile",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [],
+        "required": true,
+        "roles": [],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": null,
+        "permission": [
+          "rest_framework.permissions.IsAuthenticated"
+        ],
+        "serializer": "apps.students.serializers.StudentExamSerializer",
+        "url_file": "config/urls.py; config/api_urls.py; apps/students/urls.py",
+        "view": "apps.students.views.StudentExamDestroyView"
+      },
+      "content_type": null,
+      "content_types": [],
+      "description": "",
+      "domain": "students",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_students_exams_destroy",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "DELETE",
+      "name": "v1_students_exams_destroy",
+      "notes": [],
+      "ownership": {
+        "required": true,
+        "rule": "The endpoint is bound to request.user."
+      },
+      "pagination": null,
+      "path": "/api/v1/students/exams/{id}/",
+      "path_parameters": [
+        {
+          "description": null,
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "query_parameters": [],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": false,
+        "schema": null
+      },
+      "response_envelope": null,
+      "responses": {
+        "204": {
+          "content_types": [],
+          "description": "No response body",
+          "schema": null
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "mobile",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [],
+        "required": true,
+        "roles": [],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": null,
+        "permission": [
+          "rest_framework.permissions.IsAuthenticated"
+        ],
+        "serializer": null,
+        "url_file": "config/urls.py; config/api_urls.py; apps/students/urls.py",
+        "view": "apps.students.views.HealthReferenceView"
+      },
+      "content_type": null,
+      "content_types": [],
+      "description": "Glossary and drug-class tables for health-faculty students (study aid, not clinical).",
+      "domain": "students",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_students_health_reference_retrieve",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "GET",
+      "name": "v1_students_health_reference_retrieve",
+      "notes": [],
+      "ownership": {
+        "required": true,
+        "rule": "The endpoint is bound to request.user."
+      },
+      "pagination": null,
+      "path": "/api/v1/students/health-reference/",
+      "path_parameters": [],
+      "query_parameters": [
+        {
+          "description": null,
+          "name": "faculty",
+          "required": false,
+          "schema": {
+            "enum": [
+              "dentistry",
+              "medicine",
+              "pharmacy"
+            ],
+            "type": "string"
+          }
+        }
+      ],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": false,
+        "schema": null
+      },
+      "response_envelope": {
+        "applied": true,
+        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
+        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
+        "request_id_field": "request_id when a request exists"
+      },
+      "responses": {
+        "200": {
+          "content_types": [
+            "application/json"
+          ],
+          "description": "",
+          "schema": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "mobile",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [],
+        "required": true,
+        "roles": [],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": null,
+        "permission": [
+          "rest_framework.permissions.IsAuthenticated"
+        ],
         "serializer": "apps.students.serializers.StudentProfileSerializer",
         "url_file": "config/urls.py; config/api_urls.py; apps/students/urls.py",
         "view": "apps.students.views.StudentProfileDetailView"
@@ -27932,6 +28415,15 @@
         "lesson",
         "exam",
         "other"
+      ]
+    },
+    "FacultyEnum": {
+      "nullable": false,
+      "type": "string",
+      "values": [
+        "medicine",
+        "pharmacy",
+        "dentistry"
       ]
     },
     "FeedbackTypeEnum": {
@@ -34368,6 +34860,38 @@
           "default": null,
           "description": null,
           "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "faculty",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": null,
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": 32767,
+          "min_length": null,
+          "minimum": 0,
+          "name": "study_year",
+          "nullable": true,
+          "read_only": false,
+          "required": false,
+          "type": "integer",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
           "format": "date-time",
           "max_length": null,
           "maximum": null,
@@ -34407,6 +34931,16 @@
           "description": {
             "type": "string"
           },
+          "faculty": {
+            "oneOf": [
+              {
+                "$ref": "#/resources/FacultyEnum/schema"
+              },
+              {
+                "$ref": "#/resources/BlankEnum/schema"
+              }
+            ]
+          },
           "id": {
             "readOnly": true,
             "type": "integer"
@@ -34421,6 +34955,12 @@
           "order": {
             "maximum": 32767,
             "minimum": 0,
+            "type": "integer"
+          },
+          "study_year": {
+            "maximum": 32767,
+            "minimum": 0,
+            "nullable": true,
             "type": "integer"
           },
           "updated_at": {
@@ -34446,6 +34986,18 @@
           "lesson",
           "exam",
           "other"
+        ],
+        "type": "string"
+      }
+    },
+    "FacultyEnum": {
+      "fields": [],
+      "schema": {
+        "description": "* `medicine` - Medicine\n* `pharmacy` - Pharmacy\n* `dentistry` - Dentistry",
+        "enum": [
+          "medicine",
+          "pharmacy",
+          "dentistry"
         ],
         "type": "string"
       }
@@ -41923,6 +42475,105 @@
           "results": {
             "items": {
               "$ref": "#/resources/SessionTask/schema"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "results"
+        ],
+        "type": "object"
+      }
+    },
+    "PaginatedStudentExamList": {
+      "fields": [
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "count",
+          "nullable": false,
+          "read_only": false,
+          "required": true,
+          "type": "integer",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": "uri",
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "next",
+          "nullable": true,
+          "read_only": false,
+          "required": false,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": "uri",
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "previous",
+          "nullable": true,
+          "read_only": false,
+          "required": false,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "results",
+          "nullable": false,
+          "read_only": false,
+          "required": true,
+          "type": "array",
+          "write_only": false
+        }
+      ],
+      "schema": {
+        "properties": {
+          "count": {
+            "example": 123,
+            "type": "integer"
+          },
+          "next": {
+            "example": "http://api.example.org/accounts/?page=4",
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "previous": {
+            "example": "http://api.example.org/accounts/?page=2",
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/resources/StudentExam/schema"
             },
             "type": "array"
           }
@@ -51739,6 +52390,218 @@
         "type": "object"
       }
     },
+    "StudentExam": {
+      "fields": [
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "id",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "integer",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": 120,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "title",
+          "nullable": false,
+          "read_only": false,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": "date",
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "exam_date",
+          "nullable": false,
+          "read_only": false,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "subject",
+          "nullable": true,
+          "read_only": false,
+          "required": false,
+          "type": "integer",
+          "write_only": false
+        },
+        {
+          "default": "",
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "subject_name",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": "date-time",
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "created_at",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        }
+      ],
+      "schema": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "exam_date": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "readOnly": true,
+            "type": "integer"
+          },
+          "subject": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "subject_name": {
+            "default": "",
+            "readOnly": true,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "required": [
+          "created_at",
+          "exam_date",
+          "id",
+          "subject_name",
+          "title"
+        ],
+        "type": "object"
+      }
+    },
+    "StudentExamRequest": {
+      "fields": [
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": 120,
+          "maximum": null,
+          "min_length": 1,
+          "minimum": null,
+          "name": "title",
+          "nullable": false,
+          "read_only": false,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": "date",
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "exam_date",
+          "nullable": false,
+          "read_only": false,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "subject",
+          "nullable": true,
+          "read_only": false,
+          "required": false,
+          "type": "integer",
+          "write_only": false
+        }
+      ],
+      "schema": {
+        "properties": {
+          "exam_date": {
+            "format": "date",
+            "type": "string"
+          },
+          "subject": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "exam_date",
+          "title"
+        ],
+        "type": "object"
+      }
+    },
     "StudentProfile": {
       "fields": [
         {
@@ -51787,6 +52650,38 @@
           "read_only": true,
           "required": true,
           "type": "string",
+          "write_only": false
+        },
+        {
+          "default": "",
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "faculty",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "study_year",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "integer",
           "write_only": false
         },
         {
@@ -51923,6 +52818,11 @@
             "readOnly": true,
             "type": "string"
           },
+          "faculty": {
+            "default": "",
+            "readOnly": true,
+            "type": "string"
+          },
           "grade_level": {
             "maxLength": 50,
             "type": "string"
@@ -51943,6 +52843,10 @@
             "maxLength": 2000,
             "type": "string"
           },
+          "study_year": {
+            "readOnly": true,
+            "type": "integer"
+          },
           "updated_at": {
             "format": "date-time",
             "readOnly": true,
@@ -51952,8 +52856,10 @@
         "required": [
           "created_at",
           "education_stage_name",
+          "faculty",
           "id",
           "is_setup_completed",
+          "study_year",
           "updated_at"
         ],
         "type": "object"
@@ -52010,6 +52916,38 @@
           "write_only": false
         },
         {
+          "default": "",
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "faculty",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "study_year",
+          "nullable": false,
+          "read_only": true,
+          "required": true,
+          "type": "integer",
+          "write_only": false
+        },
+        {
           "default": null,
           "description": null,
           "enum": null,
@@ -52142,6 +53080,11 @@
             "readOnly": true,
             "type": "string"
           },
+          "faculty": {
+            "default": "",
+            "readOnly": true,
+            "type": "string"
+          },
           "grade_level": {
             "maxLength": 50,
             "type": "string"
@@ -52162,6 +53105,10 @@
             "maxLength": 2000,
             "type": "string"
           },
+          "study_year": {
+            "readOnly": true,
+            "type": "integer"
+          },
           "updated_at": {
             "format": "date-time",
             "readOnly": true,
@@ -52172,9 +53119,11 @@
           "created_at",
           "education_stage",
           "education_stage_name",
+          "faculty",
           "grade_level",
           "id",
           "is_setup_completed",
+          "study_year",
           "updated_at"
         ],
         "type": "object"

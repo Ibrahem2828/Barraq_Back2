@@ -3739,6 +3739,16 @@
           "description": {
             "type": "string"
           },
+          "faculty": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FacultyEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
           "id": {
             "readOnly": true,
             "type": "integer"
@@ -3753,6 +3763,12 @@
           "order": {
             "maximum": 32767,
             "minimum": 0,
+            "type": "integer"
+          },
+          "study_year": {
+            "maximum": 32767,
+            "minimum": 0,
+            "nullable": true,
             "type": "integer"
           },
           "updated_at": {
@@ -3774,6 +3790,16 @@
           "description": {
             "type": "string"
           },
+          "faculty": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FacultyEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
           "is_active": {
             "type": "boolean"
           },
@@ -3785,6 +3811,12 @@
           "order": {
             "maximum": 32767,
             "minimum": 0,
+            "type": "integer"
+          },
+          "study_year": {
+            "maximum": 32767,
+            "minimum": 0,
+            "nullable": true,
             "type": "integer"
           }
         },
@@ -3799,6 +3831,15 @@
           "lesson",
           "exam",
           "other"
+        ],
+        "type": "string"
+      },
+      "FacultyEnum": {
+        "description": "* `medicine` - Medicine\n* `pharmacy` - Pharmacy\n* `dentistry` - Dentistry",
+        "enum": [
+          "medicine",
+          "pharmacy",
+          "dentistry"
         ],
         "type": "string"
       },
@@ -7271,6 +7312,37 @@
         ],
         "type": "object"
       },
+      "PaginatedStudentExamList": {
+        "properties": {
+          "count": {
+            "example": 123,
+            "type": "integer"
+          },
+          "next": {
+            "example": "http://api.example.org/accounts/?page=4",
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "previous": {
+            "example": "http://api.example.org/accounts/?page=2",
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/StudentExam"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "results"
+        ],
+        "type": "object"
+      },
       "PaginatedStudentPerformanceRowList": {
         "properties": {
           "count": {
@@ -8290,6 +8362,16 @@
           "description": {
             "type": "string"
           },
+          "faculty": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FacultyEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
           "is_active": {
             "type": "boolean"
           },
@@ -8301,6 +8383,12 @@
           "order": {
             "maximum": 32767,
             "minimum": 0,
+            "type": "integer"
+          },
+          "study_year": {
+            "maximum": 32767,
+            "minimum": 0,
+            "nullable": true,
             "type": "integer"
           }
         },
@@ -10994,6 +11082,66 @@
         ],
         "type": "object"
       },
+      "StudentExam": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "exam_date": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "readOnly": true,
+            "type": "integer"
+          },
+          "subject": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "subject_name": {
+            "default": "",
+            "readOnly": true,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "required": [
+          "created_at",
+          "exam_date",
+          "id",
+          "subject_name",
+          "title"
+        ],
+        "type": "object"
+      },
+      "StudentExamRequest": {
+        "properties": {
+          "exam_date": {
+            "format": "date",
+            "type": "string"
+          },
+          "subject": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "exam_date",
+          "title"
+        ],
+        "type": "object"
+      },
       "StudentPerformanceDetail": {
         "properties": {
           "ai_by_character": {
@@ -11253,6 +11401,11 @@
             "readOnly": true,
             "type": "string"
           },
+          "faculty": {
+            "default": "",
+            "readOnly": true,
+            "type": "string"
+          },
           "grade_level": {
             "maxLength": 50,
             "type": "string"
@@ -11273,6 +11426,10 @@
             "maxLength": 2000,
             "type": "string"
           },
+          "study_year": {
+            "readOnly": true,
+            "type": "integer"
+          },
           "updated_at": {
             "format": "date-time",
             "readOnly": true,
@@ -11282,8 +11439,10 @@
         "required": [
           "created_at",
           "education_stage_name",
+          "faculty",
           "id",
           "is_setup_completed",
+          "study_year",
           "updated_at"
         ],
         "type": "object"
@@ -11373,6 +11532,11 @@
             "readOnly": true,
             "type": "string"
           },
+          "faculty": {
+            "default": "",
+            "readOnly": true,
+            "type": "string"
+          },
           "grade_level": {
             "maxLength": 50,
             "type": "string"
@@ -11393,6 +11557,10 @@
             "maxLength": 2000,
             "type": "string"
           },
+          "study_year": {
+            "readOnly": true,
+            "type": "integer"
+          },
           "updated_at": {
             "format": "date-time",
             "readOnly": true,
@@ -11403,9 +11571,11 @@
           "created_at",
           "education_stage",
           "education_stage_name",
+          "faculty",
           "grade_level",
           "id",
           "is_setup_completed",
+          "study_year",
           "updated_at"
         ],
         "type": "object"

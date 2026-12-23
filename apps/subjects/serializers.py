@@ -12,6 +12,8 @@ class EducationStageSerializer(serializers.ModelSerializer):
             'description',
             'order',
             'is_active',
+            'faculty',
+            'study_year',
             'created_at',
             'updated_at',
         )
