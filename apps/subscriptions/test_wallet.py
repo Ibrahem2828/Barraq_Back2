@@ -211,6 +211,25 @@ class WalletTests(TransactionTestCase):
         self.assertEqual(wallet.balances(self.one), {"balance": 45080, "reserved": 0, "available": 45080})
         self.assertEqual(TokenHold.objects.filter(state="released").count(), 1)
 
+    def test_a_cache_hit_reports_zero_tokens_and_must_not_fail_the_job(self):
+        """A result the AI service served from its own cache costs nothing, so
+        it meters zero. `0 < sum(values)` rejected that as unconfirmed, the
+        ValidationError escaped `complete_job`, and every cached result failed
+        the learner's job with `result_validation_failed` (production,
+        2026-12-23: three identical summaries rejected after the first was
+        accepted). Nothing was spent, so the hold is simply released."""
+
+        job = SimpleNamespace(user_id=self.one.pk, public_id=uuid4())
+        pay = self.send(self.one)
+        wallet.decide(self.staff, pay.pk, proof("ABC123"))
+        with transaction.atomic():
+            wallet.reserve(job)
+        with transaction.atomic():
+            wallet.settle(job, {"input_tokens": 0, "output_tokens": 0})
+        self.assertEqual(TokenHold.objects.get(pk=job.public_id).state, "released")
+        self.assertFalse(TokenEntry.objects.filter(kind="usage").exists())
+        self.assertEqual(wallet.balances(self.one)["reserved"], 0)
+
     def test_global_permission_bound_to_grant_and_no_self_review(self):
         from apps.admin_dashboard.models import AdminRole, AdminUserRole
         from apps.organizations.models import AdminRoleScope

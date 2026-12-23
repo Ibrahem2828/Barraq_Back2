@@ -1273,8 +1273,12 @@ def complete_or_fail_validation(job, result, metadata=None, *, complete=None, fa
     fail = fail or fail_job
     try:
         return complete(job, result, metadata)
-    except ValidationError:
-        pass
+    except ValidationError as exc:
+        # Logged, not swallowed: the reason used to vanish here, so a job that
+        # failed validation gave the learner `result_validation_failed` and the
+        # operator nothing at all. The messages raised below are static strings
+        # authored here, never AI or learner content.
+        logger.warning("AI result rejected for job %s: %s", job.public_id, exc.detail)
     except (OperationalError, InterfaceError):
         raise
     except Exception:  # noqa: BLE001 -- see docstring: never leave a job in flight on bad output
