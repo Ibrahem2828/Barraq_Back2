@@ -7,5 +7,10 @@ drf-spectacular>=0.29,<0.30
 requests>=2.32,<3
 celery>=5.6,<5.7
 redis>=6.4,<7
-Pillow>=11,<12
+# Pillow 11.x carries a long list of advisories (CVE-2026-112390 and many
+# others), all fixed in 13.0.0. This pin is also what Baraq_AI's CI resolves:
+# it installs this file after its own requirements, so a Pillow below 13 here
+# silently downgraded the AI service's already-fixed wheel and failed its
+# dependency audit.
+Pillow>=13.0.0,<14.0
 openpyxl>=3.1,<4
