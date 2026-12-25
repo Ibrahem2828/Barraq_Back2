@@ -157,21 +157,23 @@ class SystemAPITestCase(APITestCase):
         self.assertTrue(response.data['data']['features']['quizzes'])
 
     def test_seed_academic_data_runs_successfully(self):
-        # Migrations already seed the Baccalaureate stage and its subjects;
-        # the command adds its own 4 stages / 22 subjects on top.
+        # Migrations already seed the Baccalaureate stage, the four
+        # school/university stages and the health-faculty stages; on a fresh
+        # database the command updates those rows in place, adding nothing.
         stages, subjects = EducationStage.objects.count(), Subject.objects.count()
         self.seed_data()
 
-        self.assertEqual(EducationStage.objects.count(), stages + 4)
-        self.assertEqual(Subject.objects.count(), subjects + 22)
+        self.assertEqual(EducationStage.objects.count(), stages)
+        self.assertEqual(Subject.objects.count(), subjects)
+        self.assertEqual(EducationStage.objects.get(name='الابتدائية').order, 2)
 
     def test_seed_academic_data_is_idempotent(self):
         stages, subjects = EducationStage.objects.count(), Subject.objects.count()
         self.seed_data()
         self.seed_data()
 
-        self.assertEqual(EducationStage.objects.count(), stages + 4)
-        self.assertEqual(Subject.objects.count(), subjects + 22)
+        self.assertEqual(EducationStage.objects.count(), stages)
+        self.assertEqual(Subject.objects.count(), subjects)
 
     def test_subject_filters_work_after_seed(self):
         self.seed_data()
