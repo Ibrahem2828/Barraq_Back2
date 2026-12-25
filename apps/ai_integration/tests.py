@@ -27,7 +27,8 @@ from apps.sources.capabilities import get_source_character_capabilities
 from apps.sources.models import StudentSource, StudentSourceCollection
 from apps.study_plans.models import StudyPlan
 from apps.subjects.models import EducationStage, Subject
-from apps.subscriptions.models import UsageLedgerEntry
+from apps.subscriptions import token_policy
+from apps.subscriptions.models import TokenEntry, TokenHold, TokenPolicy, UsageLedgerEntry
 from apps.subscriptions.services import (
     ensure_default_plans,
     get_or_create_user_subscription,
@@ -2380,6 +2381,84 @@ class SubjectRequirementTests(APITestCase):
         job, _ = create_ai_job(user=self.user, task_type=AIJob.TaskType.FAHES_GENERATE_QUIZ, source=self.source)
         self.assertEqual(job.subject_id, self.subject.id)
 
+
+
+WALLET_CFG = {
+    'enabled': True,
+    'payments': True,
+    'meter': 'input_plus_output_v1',
+    'max_job_tokens': 80,
+}
+
+
+@override_settings(TOKEN_WALLET=WALLET_CFG)
+class WelcomeCreditOnFirstRequestTests(APITestCase):
+    """A new student's first AI request must not fail on a hidden prerequisite.
+
+    The wallet is enabled in production, but the one-time welcome credit was
+    written only when the learner pressed "claim" on the wallet screen. Every
+    student who went straight to a character had a zero balance, so reserve()
+    refused their first request as "Insufficient available tokens" -- a 400
+    validation_error the web showed as the generic "check the entered data".
+    The credit is now claimed automatically when the first request needs it.
+    """
+
+    def setUp(self):
+        self.media_override = override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+        self.media_override.enable()
+        self.user = User.objects.create_user(
+            email='first-request@example.com', password='StrongPass123!', full_name='First Request'
+        )
+        self.project = Project.objects.create(owner=self.user, title='Welcome project')
+        body = b'Welcome credit should not hide behind a button.'
+        self.source = StudentSource.objects.create(
+            user=self.user,
+            project=self.project,
+            title='notes',
+            source_type=StudentSource.SourceType.TEXT,
+            file=SimpleUploadedFile('notes.txt', body, content_type='text/plain'),
+            original_filename='notes.txt',
+            file_size=len(body),
+            mime_type='text/plain',
+            extension='txt',
+            extracted_text=body.decode(),
+            status=StudentSource.Status.READY,
+        )
+        ensure_default_plans()
+
+    def tearDown(self):
+        self.media_override.disable()
+
+    def test_first_request_claims_the_welcome_credit_and_starts_the_job(self):
+        self.assertFalse(TokenEntry.objects.filter(owner=self.user).exists())
+        self.client.force_authenticate(self.user)
+        response = self.client.post(
+            reverse('ai-job-list'),
+            {'task_type': AIJob.TaskType.KHOLASA_GENERATE_SUMMARY, 'source': self.source.id},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_202_ACCEPTED, response.data)
+        self.assertEqual(
+            TokenEntry.objects.get(owner=self.user, kind='welcome').delta,
+            token_policy.welcome_tokens(),
+        )
+        hold = TokenHold.objects.get(owner=self.user)
+        self.assertEqual(hold.job, uuid.UUID(response.data['public_id']))
+        self.assertEqual(hold.maximum, token_policy.max_job_tokens())
+
+    def test_a_spent_balance_is_reported_with_its_own_domain_code(self):
+        TokenPolicy.objects.update_or_create(pk=1, defaults={'welcome_tokens': 0, 'max_job_tokens': 80})
+        self.client.force_authenticate(self.user)
+        response = self.client.post(
+            reverse('ai-job-list'),
+            {'task_type': AIJob.TaskType.KHOLASA_GENERATE_SUMMARY, 'source': self.source.id},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data['code'], 'insufficient_tokens')
+        self.assertFalse(AIJob.objects.filter(user=self.user).exists())
 
 
 class ProjectlessSourceTests(APITestCase):

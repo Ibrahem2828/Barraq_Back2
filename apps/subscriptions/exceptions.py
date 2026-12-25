@@ -1,4 +1,31 @@
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, ValidationError
+
+
+class WalletError(ValidationError):
+    """A wallet refusal that still carries a stable domain code.
+
+    Subclasses ValidationError so the status stays 400 and every existing
+    ``except ValidationError`` keeps its meaning, while ``domain_code`` is
+    promoted to the top level of the error envelope by
+    ``apps.common.exceptions.domain_error_code`` (the same mechanism
+    ``AIRequestError`` uses). Without it the client only saw the generic
+    "check the entered data" for a spent balance or a misconfigured wallet.
+    """
+
+    def __init__(self, detail, *, code):
+        self.domain_code = code
+        self.code = code
+        super().__init__(detail)
+
+
+class InsufficientTokens(WalletError):
+    def __init__(self, detail="Insufficient available tokens."):
+        super().__init__(detail, code="insufficient_tokens")
+
+
+class WalletNotConfigured(WalletError):
+    def __init__(self, detail="Wallet metering is not configured."):
+        super().__init__(detail, code="wallet_not_configured")
 
 
 class SubscriptionError(APIException):

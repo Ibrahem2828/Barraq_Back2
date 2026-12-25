@@ -892,6 +892,10 @@ def create_ai_job(*, user, task_type, project=None, source=None, collection=None
             raise
         return winner, False
     reserve_character_request(user, character, job=job, idempotency_key=key)
+    # The one-time welcome credit belongs to every verified student. Claim it
+    # before the first spend so a learner who never opened the wallet screen is
+    # not refused with "Insufficient available tokens" on their first request.
+    wallet.claim_welcome_if_available(user)
     wallet.reserve(job)
     job.credits_reserved = True
     job.save(update_fields=["credits_reserved", "updated_at"])
