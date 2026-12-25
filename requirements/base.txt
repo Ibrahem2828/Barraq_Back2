@@ -1,5 +1,8 @@
 Django>=6.0,<6.1
-djangorestframework>=3.18.2,<3.19
+# 3.16.x carries five advisories (CVE-2026-114136/7/8 and PYSEC-2026-3827/8),
+# all fixed by 3.18.2. Nothing here read list-serializer errors directly, and
+# schema generation is drf-spectacular's, not the coreapi support 3.17 removed.
+djangorestframework>=3.18.3,<3.19
 djangorestframework-simplejwt>=5.5,<6
 # Keep security-sensitive indirect auth/transport dependencies above fixed advisories.
 PyJWT>=2.15.0,<3
@@ -11,6 +14,12 @@ drf-spectacular>=0.29,<0.30
 requests>=2.32,<3
 celery>=5.6,<5.7
 redis>=6.4,<7
+# Pillow 11.x carries a long list of advisories (CVE-2026-112390 and many
+# others), all fixed in 13.0.0. This pin is also what Baraq_AI's CI resolves:
+# it installs this file after its own requirements, so a Pillow below 13 here
+# silently downgraded the AI service's already-fixed wheel and failed its
+# dependency audit.
+Pillow>=13.0.0,<14.0
 openpyxl>=3.1,<4
 
 # Private receipt decoding and re-encoding only
