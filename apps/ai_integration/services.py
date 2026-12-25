@@ -263,17 +263,51 @@ def _input_source_ids(payload, *, source=None, collection=None):
     return _source_ids(source=source, collection=collection)
 
 
+_HEX_DIGITS = frozenset("0123456789abcdef")
+
+
+def _valid_sha256(value) -> str:
+    checksum = str(value or "").lower()
+    if len(checksum) == 64 and set(checksum) <= _HEX_DIGITS:
+        return checksum
+    return ""
+
+
+def source_content_field(source):
+    """The file behind a source: its own upload, else its catalogue resource's.
+
+    Sources attached from the university catalogue reference the shared
+    ``CatalogResource.file`` instead of storing a per-student copy, so every
+    reader (AI manifest/download, checksums, text processing) resolves through
+    this helper rather than touching ``source.file`` directly.
+    """
+    if source.file:
+        return source.file
+    resource = source.catalog_resource if source.catalog_resource_id else None
+    if resource is not None and resource.file:
+        return resource.file
+    return None
+
+
 def content_sha256(source):
     """Moved from views.py so build_service_payload() (below) can reuse it
     without a services -> views layering inversion. Caches the digest on
     source.metadata so it is computed from the file at most once."""
-    checksum = str((source.metadata or {}).get("sha256") or "").lower()
-    if len(checksum) == 64 and all(character in "0123456789abcdef" for character in checksum):
+    checksum = _valid_sha256((source.metadata or {}).get("sha256"))
+    if checksum:
         return checksum
-    if not source.file:
+    resource = source.catalog_resource if source.catalog_resource_id else None
+    if resource is not None:
+        checksum = _valid_sha256(resource.sha256)
+        if checksum:
+            source.metadata = {**(source.metadata or {}), "sha256": checksum}
+            source.save(update_fields=["metadata", "updated_at"])
+            return checksum
+    file_field = source_content_field(source)
+    if not file_field:
         raise Http404
     digest = hashlib.sha256()
-    with source.file.open("rb") as source_file:
+    with file_field.open("rb") as source_file:
         for chunk in iter(lambda: source_file.read(1024 * 1024), b""):
             digest.update(chunk)
     checksum = digest.hexdigest()

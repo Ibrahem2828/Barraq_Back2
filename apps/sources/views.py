@@ -61,6 +61,7 @@ class StudentSourceViewSet(CharacterActionsMixin, viewsets.ModelViewSet):
             'subject__education_stage',
             'collection',
             'project',
+            'catalog_resource',
         ).filter(user=self.request.user)
 
         source_type = self.request.query_params.get('source_type')
@@ -166,10 +167,12 @@ class StudentSourceViewSet(CharacterActionsMixin, viewsets.ModelViewSet):
     @action(detail=True, methods=['get'], url_path='download')
     def download(self, request, pk=None):
         source = self.get_object()
-        if not source.file:
+        resource = source.catalog_resource if source.catalog_resource_id else None
+        file_field = source.file or (resource.file if resource is not None else None)
+        if not file_field:
             raise Http404
         response = FileResponse(
-            source.file.open('rb'),
+            file_field.open('rb'),
             as_attachment=True,
             filename=source.original_filename or f'source-{source.pk}',
             content_type=source.mime_type or 'application/octet-stream',

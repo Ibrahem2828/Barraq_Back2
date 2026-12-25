@@ -423,6 +423,11 @@ def materialize_kholasa(job, data):
         source_references=citations,
         quality_score=data.get("quality_score"),
     )
+    # A summary of a catalogue-backed source becomes a pending candidate that
+    # an admin reviews before it is shared with other students for free.
+    from apps.catalog.services import record_catalog_summary_candidate
+
+    record_catalog_summary_candidate(job, summary)
     return "summary", str(summary.id)
 
 

@@ -24,6 +24,7 @@ urlpatterns = [
     path('ai/', include('apps.ai_integration.urls')),
     path('', include('apps.analytics.urls')),
     path('', include('apps.summaries.urls')),
+    path('', include('apps.catalog.urls')),
     path('', include('apps.audio.urls')),
     path('', include('apps.notifications.urls')),
     path('', include('apps.support.urls')),

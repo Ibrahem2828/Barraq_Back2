@@ -92,7 +92,16 @@ class StudentSource(BaseModel):
         choices=SourceType.choices,
         default=SourceType.OTHER,
     )
-    file = models.FileField(upload_to=student_source_upload_to)
+    # Read together with catalog_resource: a source attached from the catalogue
+    # references the shared resource's file instead of storing a copy.
+    catalog_resource = models.ForeignKey(
+        'catalog.CatalogResource',
+        on_delete=models.CASCADE,
+        related_name='linked_sources',
+        null=True,
+        blank=True,
+    )
+    file = models.FileField(upload_to=student_source_upload_to, blank=True, default='')
     original_filename = models.CharField(max_length=255)
     file_size = models.PositiveBigIntegerField(default=0)
     mime_type = models.CharField(max_length=120, blank=True)
@@ -110,6 +119,13 @@ class StudentSource(BaseModel):
         ordering = ('-created_at',)
         verbose_name = 'Student Source'
         verbose_name_plural = 'Student Sources'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'project', 'catalog_resource'],
+                condition=models.Q(catalog_resource__isnull=False),
+                name='unique_student_source_catalog_resource_per_project',
+            ),
+        ]
         indexes = [
             models.Index(fields=['project', '-created_at'], name='source_project_timeline_idx'),
         ]
