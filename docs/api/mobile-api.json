@@ -10677,7 +10677,6 @@
           },
           "phone_number": {
             "maxLength": 20,
-            "pattern": "^[0-9+\\-\\s()]{7,20}$",
             "type": "string"
           }
         },
@@ -10699,9 +10698,15 @@
             "minimum": 0,
             "type": "integer"
           },
+          "phone_last_digits": {
+            "type": "string"
+          },
           "resend_after_seconds": {
             "minimum": 0,
             "type": "integer"
+          },
+          "verification_channel": {
+            "$ref": "#/components/schemas/VerificationChannelEnum"
           },
           "verification_required": {
             "type": "boolean"
@@ -14674,6 +14679,14 @@
         },
         "type": "object"
       },
+      "VerificationChannelEnum": {
+        "description": "* `email` - email\n* `sms` - sms",
+        "enum": [
+          "email",
+          "sms"
+        ],
+        "type": "string"
+      },
       "VerifiedEmailOTPResponse": {
         "description": "Session payload returned only after a pending registration is verified.",
         "properties": {
@@ -15863,7 +15876,7 @@
     },
     "/api/v1/auth/verify-email/": {
       "post": {
-        "description": "Verifies a registration email-OTP code and, on success, logs the user in (same response shape as /auth/login/): {access, refresh, user}.",
+        "description": "Verifies a registration OTP code and, on success, logs the user in (same response shape as /auth/login/): {access, refresh, user}.",
         "operationId": "v1_auth_verify_email_create",
         "requestBody": {
           "content": {

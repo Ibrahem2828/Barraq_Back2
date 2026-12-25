@@ -13,8 +13,8 @@
     "api_base_url_env": "PUBLIC_API_BASE_URL",
     "audience": "mobile",
     "compatible_backend_contract_version": "2.0",
-    "generated_at": "2026-12-25T09:13:03+00:00",
-    "generated_from_backend_commit": "5ead2ddadd7c6e2c3dd11e46b6af5e4ee4ead147",
+    "generated_at": "2026-12-25T12:40:21+00:00",
+    "generated_from_backend_commit": "616f3b7a04572725cbf23f815d6fe222e7d5c2e7",
     "name": "Baraq Mobile API Contract",
     "notes": [
       "Generated deterministically from the current Django URLConf, DRF Spectacular schema and source-reviewed dynamic view behavior.",
@@ -2036,7 +2036,7 @@
         "application/x-www-form-urlencoded",
         "multipart/form-data"
       ],
-      "description": "Verifies a registration email-OTP code and, on success, logs the user in (same response shape as /auth/login/): {access, refresh, user}.",
+      "description": "Verifies a registration OTP code and, on success, logs the user in (same response shape as /auth/login/): {access, refresh, user}.",
       "domain": "auth",
       "headers": [
         {
@@ -28802,6 +28802,14 @@
         "past_due",
         "paused"
       ]
+    },
+    "VerificationChannelEnum": {
+      "nullable": false,
+      "type": "string",
+      "values": [
+        "email",
+        "sms"
+      ]
     }
   },
   "errors": {
@@ -51182,7 +51190,6 @@
           },
           "phone_number": {
             "maxLength": 20,
-            "pattern": "^[0-9+\\-\\s()]{7,20}$",
             "type": "string"
           }
         },
@@ -51260,6 +51267,42 @@
           "required": true,
           "type": "integer",
           "write_only": false
+        },
+        {
+          "default": null,
+          "description": "* `email` - email\n* `sms` - sms",
+          "enum": [
+            "email",
+            "sms"
+          ],
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "verification_channel",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "schema_ref": "#/resources/VerificationChannelEnum/schema",
+          "type": "string",
+          "write_only": false
+        },
+        {
+          "default": null,
+          "description": null,
+          "enum": null,
+          "format": null,
+          "max_length": null,
+          "maximum": null,
+          "min_length": null,
+          "minimum": null,
+          "name": "phone_last_digits",
+          "nullable": false,
+          "read_only": false,
+          "required": false,
+          "type": "string",
+          "write_only": false
         }
       ],
       "schema": {
@@ -51272,9 +51315,15 @@
             "minimum": 0,
             "type": "integer"
           },
+          "phone_last_digits": {
+            "type": "string"
+          },
           "resend_after_seconds": {
             "minimum": 0,
             "type": "integer"
+          },
+          "verification_channel": {
+            "$ref": "#/resources/VerificationChannelEnum/schema"
           },
           "verification_required": {
             "type": "boolean"
@@ -62589,6 +62638,17 @@
           "canceled",
           "past_due",
           "paused"
+        ],
+        "type": "string"
+      }
+    },
+    "VerificationChannelEnum": {
+      "fields": [],
+      "schema": {
+        "description": "* `email` - email\n* `sms` - sms",
+        "enum": [
+          "email",
+          "sms"
         ],
         "type": "string"
       }

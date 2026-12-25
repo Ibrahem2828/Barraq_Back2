@@ -10677,7 +10677,6 @@
           },
           "phone_number": {
             "maxLength": 20,
-            "pattern": "^[0-9+\\-\\s()]{7,20}$",
             "type": "string"
           }
         },
@@ -10699,9 +10698,15 @@
             "minimum": 0,
             "type": "integer"
           },
+          "phone_last_digits": {
+            "type": "string"
+          },
           "resend_after_seconds": {
             "minimum": 0,
             "type": "integer"
+          },
+          "verification_channel": {
+            "$ref": "#/components/schemas/VerificationChannelEnum"
           },
           "verification_required": {
             "type": "boolean"
@@ -14673,6 +14678,14 @@
           }
         },
         "type": "object"
+      },
+      "VerificationChannelEnum": {
+        "description": "* `email` - email\n* `sms` - sms",
+        "enum": [
+          "email",
+          "sms"
+        ],
+        "type": "string"
       },
       "VerifiedEmailOTPResponse": {
         "description": "Session payload returned only after a pending registration is verified.",
