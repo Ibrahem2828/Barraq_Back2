@@ -88,7 +88,8 @@
             "type": "string"
           },
           "rating": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -800,7 +801,8 @@
           },
           "metadata": {},
           "result_id": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -1147,7 +1149,8 @@
             "type": "integer"
           },
           "questions_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -1165,7 +1168,8 @@
             "type": "string"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -1206,7 +1210,8 @@
       "AdminQuizAttempt": {
         "properties": {
           "correct_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -1216,7 +1221,8 @@
             "type": "string"
           },
           "duration_seconds": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -1260,7 +1266,8 @@
             "type": "string"
           },
           "unanswered_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -1278,7 +1285,8 @@
             "readOnly": true
           },
           "wrong_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -1562,7 +1570,8 @@
             "type": "string"
           },
           "daily_study_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -1643,7 +1652,8 @@
       "AdminStudyTask": {
         "properties": {
           "estimated_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -1652,7 +1662,8 @@
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -2299,7 +2310,8 @@
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -2323,7 +2335,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -2344,7 +2357,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -2362,7 +2376,8 @@
       "ChoiceRequest": {
         "properties": {
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -2386,7 +2401,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -2519,7 +2535,8 @@
             "type": "string"
           },
           "max_points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -2578,7 +2595,8 @@
             "type": "string"
           },
           "max_points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -2619,7 +2637,8 @@
             "type": "string"
           },
           "max_points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -2772,12 +2791,14 @@
             "type": "boolean"
           },
           "progress_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -2800,12 +2821,14 @@
             "type": "boolean"
           },
           "progress_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -2830,12 +2853,14 @@
             "type": "boolean"
           },
           "progress_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -2910,7 +2935,8 @@
             "type": "string"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -3115,7 +3141,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -3135,7 +3162,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -3168,12 +3196,14 @@
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -3208,12 +3238,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -3248,12 +3280,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -3358,7 +3392,8 @@
             "type": "integer"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -3397,7 +3432,8 @@
             "type": "integer"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -3761,12 +3797,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "study_year": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -3809,12 +3847,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "study_year": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -4163,7 +4203,8 @@
             "type": "string"
           },
           "duration_minutes": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -4218,7 +4259,8 @@
       "GroupSessionCreateRequest": {
         "properties": {
           "duration_minutes": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -4235,7 +4277,8 @@
       "GroupSessionRequest": {
         "properties": {
           "duration_minutes": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -4295,7 +4338,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -4321,7 +4365,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -4406,7 +4451,8 @@
             "type": "integer"
           },
           "max_uses": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -4447,7 +4493,8 @@
             "type": "string"
           },
           "max_uses": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -8142,7 +8189,8 @@
             "type": "string"
           },
           "max_points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -8203,12 +8251,14 @@
             "type": "boolean"
           },
           "progress_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -8236,12 +8286,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -8280,7 +8332,8 @@
             "type": "integer"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -8381,12 +8434,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "study_year": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -8422,7 +8477,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -8550,7 +8606,8 @@
       "PatchedPathStationWriteRequest": {
         "properties": {
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -8558,7 +8615,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -8619,12 +8677,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -8658,7 +8718,8 @@
             "$ref": "#/components/schemas/QuizStatusEnum"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -8685,7 +8746,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -8792,7 +8854,8 @@
       "PatchedStudyGroupRequest": {
         "properties": {
           "max_members": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -8807,7 +8870,8 @@
       "PatchedStudyPlanUpdateRequest": {
         "properties": {
           "daily_study_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -8840,12 +8904,14 @@
             "type": "string"
           },
           "estimated_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -8939,7 +9005,8 @@
             "type": "string"
           },
           "sort_order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -8999,7 +9066,8 @@
             "type": "string"
           },
           "position": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9015,7 +9083,8 @@
       "PatchedTokenPolicyRequest": {
         "properties": {
           "max_job_tokens": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9049,7 +9118,8 @@
             "type": "string"
           },
           "gem_requirement": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9131,7 +9201,8 @@
             "type": "string"
           },
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9139,7 +9210,8 @@
             "type": "boolean"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9158,7 +9230,8 @@
       "PathStation": {
         "properties": {
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9170,7 +9243,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9189,7 +9263,8 @@
       "PathStationRequest": {
         "properties": {
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9197,7 +9272,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9216,7 +9292,8 @@
       "PathStationWrite": {
         "properties": {
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9224,7 +9301,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9246,7 +9324,8 @@
       "PathStationWriteRequest": {
         "properties": {
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9254,7 +9333,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9531,7 +9611,8 @@
             "type": "string"
           },
           "sort_order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9566,12 +9647,14 @@
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9645,12 +9728,14 @@
             "$ref": "#/components/schemas/StudyPlanDifficultyLevelEnum"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9754,12 +9839,14 @@
       "QuizAttempt": {
         "properties": {
           "correct_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "duration_seconds": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -9804,12 +9891,14 @@
             "type": "string"
           },
           "unanswered_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "wrong_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -9830,12 +9919,14 @@
             "type": "array"
           },
           "correct_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "duration_seconds": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -9880,12 +9971,14 @@
             "type": "string"
           },
           "unanswered_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "wrong_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -9920,7 +10013,8 @@
             "type": "array"
           },
           "questions_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -9939,7 +10033,8 @@
             "readOnly": true
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -10002,12 +10097,14 @@
       "QuizAttemptRequest": {
         "properties": {
           "correct_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "duration_seconds": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -10040,12 +10137,14 @@
             "type": "string"
           },
           "unanswered_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "wrong_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -10118,7 +10217,8 @@
             "type": "integer"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -10189,7 +10289,8 @@
             "type": "array"
           },
           "questions_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -10208,7 +10309,8 @@
             "readOnly": true
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -10255,7 +10357,8 @@
             "$ref": "#/components/schemas/StudyPlanGenerationTypeEnum"
           },
           "questions_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -10266,7 +10369,8 @@
             "$ref": "#/components/schemas/QuizStatusEnum"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -10308,7 +10412,8 @@
             "type": "string"
           },
           "questions_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -10327,7 +10432,8 @@
             "readOnly": true
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -10358,7 +10464,8 @@
             "$ref": "#/components/schemas/StudyPlanGenerationTypeEnum"
           },
           "questions_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -10369,7 +10476,8 @@
             "$ref": "#/components/schemas/QuizStatusEnum"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -10408,12 +10516,14 @@
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -10452,12 +10562,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -10903,7 +11015,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -10933,7 +11046,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -12288,7 +12402,8 @@
           },
           "metadata": {},
           "result_id": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -12461,7 +12576,8 @@
             "type": "boolean"
           },
           "max_members": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -12513,7 +12629,8 @@
       "StudyGroupRequest": {
         "properties": {
           "max_members": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -12531,7 +12648,8 @@
       "StudyPlanCreateRequest": {
         "properties": {
           "daily_study_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -12601,7 +12719,8 @@
             "type": "string"
           },
           "daily_study_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -12815,7 +12934,8 @@
             "type": "string"
           },
           "estimated_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -12824,7 +12944,8 @@
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -12858,12 +12979,14 @@
             "type": "string"
           },
           "estimated_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -13266,7 +13389,8 @@
             "type": "string"
           },
           "sort_order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -13328,7 +13452,8 @@
             "type": "string"
           },
           "sort_order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -13963,7 +14088,8 @@
             "type": "string"
           },
           "estimated_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -13973,7 +14099,8 @@
           },
           "order": {
             "default": 1,
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -14056,7 +14183,8 @@
             "type": "string"
           },
           "position": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -14090,7 +14218,8 @@
       "TokenPolicy": {
         "properties": {
           "max_job_tokens": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -14307,7 +14436,8 @@
             "type": "string"
           },
           "gem_requirement": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -14338,7 +14468,8 @@
             "type": "string"
           },
           "gem_requirement": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -14885,7 +15016,8 @@
             "type": "string"
           },
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -14893,7 +15025,8 @@
             "type": "boolean"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -14926,7 +15059,8 @@
             "type": "string"
           },
           "gem_reward": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -14934,7 +15068,8 @@
             "type": "boolean"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -24068,6 +24203,39 @@
       }
     },
     "/api/v1/ai/jobs/{public_id}/feedback/": {
+      "get": {
+        "operationId": "v1_ai_jobs_feedback_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "public_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIJob"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "tags": [
+          "AI Jobs"
+        ]
+      },
       "post": {
         "operationId": "v1_ai_jobs_feedback_create",
         "parameters": [
@@ -34046,7 +34214,7 @@
   "servers": [
     {
       "description": "Canonical production API origin",
-      "url": "https://api.baraqapp.com"
+      "url": "http://localhost:8000"
     }
   ],
   "x-baraq-contract-scope": "canonical-v1",

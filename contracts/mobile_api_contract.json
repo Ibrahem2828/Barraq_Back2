@@ -13,8 +13,8 @@
     "api_base_url_env": "PUBLIC_API_BASE_URL",
     "audience": "mobile",
     "compatible_backend_contract_version": "2.0",
-    "generated_at": "2026-12-23T20:40:19+00:00",
-    "generated_from_backend_commit": "1af8624bf3e3ec0155789a02a3a430d2d630b8b0",
+    "generated_at": "2026-12-25T01:11:04+00:00",
+    "generated_from_backend_commit": "5379dffb83ef657e96fbe80a78a8e1090600db6d",
     "name": "Baraq Mobile API Contract",
     "notes": [
       "Generated deterministically from the current Django URLConf, DRF Spectacular schema and source-reviewed dynamic view behavior.",
@@ -576,6 +576,119 @@
       },
       "pagination": null,
       "path": "/api/v1/ai/jobs/{public_id}/cancel/",
+      "path_parameters": [
+        {
+          "description": null,
+          "name": "public_id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "query_parameters": [],
+      "related_endpoints": [],
+      "request": {
+        "example": null,
+        "required": false,
+        "schema": null
+      },
+      "response_envelope": {
+        "applied": true,
+        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
+        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
+        "request_id_field": "request_id when a request exists"
+      },
+      "responses": {
+        "200": {
+          "content_types": [
+            "application/json"
+          ],
+          "description": "",
+          "schema": {
+            "$ref": "#/resources/AIJob/schema"
+          }
+        }
+      },
+      "side_effects": [],
+      "throttling": {
+        "configured_default_rates": {
+          "ai_requests": "100/day",
+          "anon": "60/hour",
+          "email_otp_resend": "5/hour",
+          "email_otp_verify": "20/hour",
+          "login": "10/minute",
+          "password_reset": "5/hour",
+          "register": "10/hour",
+          "uploads": "30/hour",
+          "user": "2000/day"
+        },
+        "global_scopes": [
+          "anon",
+          "user",
+          "scoped"
+        ],
+        "known": true,
+        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
+        "scope": null
+      }
+    },
+    {
+      "audience": "mobile",
+      "authentication": {
+        "mechanism": "Authorization: Bearer <access_token>",
+        "permissions": [],
+        "required": true,
+        "roles": [],
+        "type": "Bearer JWT"
+      },
+      "backend_source": {
+        "action": "feedback",
+        "permission": [
+          "rest_framework.permissions.IsAuthenticated"
+        ],
+        "serializer": "apps.ai_integration.serializers.AIJobSerializer",
+        "url_file": "config/urls.py; config/api_urls.py; apps/ai_integration/urls.py",
+        "view": "apps.ai_integration.views.AIJobViewSet"
+      },
+      "content_type": null,
+      "content_types": [],
+      "description": "",
+      "domain": "ai_jobs",
+      "headers": [
+        {
+          "description": "Access token from the shared JWT authentication API.",
+          "name": "Authorization",
+          "required": true,
+          "schema": {
+            "format": "Bearer JWT",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
+          "name": "X-Request-ID",
+          "required": false,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._-]{8,128}$",
+            "type": "string"
+          }
+        }
+      ],
+      "id": "v1_ai_jobs_feedback_retrieve",
+      "idempotency": {
+        "key": null,
+        "supported": false
+      },
+      "method": "GET",
+      "name": "v1_ai_jobs_feedback_retrieve",
+      "notes": [],
+      "ownership": {
+        "required": true,
+        "rule": "Queryset/object access is scoped to request.user in the view or selector."
+      },
+      "pagination": null,
+      "path": "/api/v1/ai/jobs/{public_id}/feedback/",
       "path_parameters": [
         {
           "description": null,
@@ -29253,7 +29366,7 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
           "maximum": 5,
           "min_length": null,
@@ -29533,6 +29646,7 @@
             "type": "string"
           },
           "rating": {
+            "format": "int64",
             "maximum": 5,
             "minimum": 1,
             "type": "integer"
@@ -29567,7 +29681,7 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
           "maximum": 5,
           "min_length": null,
@@ -29780,6 +29894,7 @@
             "type": "string"
           },
           "rating": {
+            "format": "int64",
             "maximum": 5,
             "minimum": 1,
             "type": "integer"
@@ -31941,9 +32056,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -31961,7 +32076,8 @@
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -32030,9 +32146,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -32053,7 +32169,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -32107,9 +32224,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -32126,7 +32243,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -32196,9 +32314,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -32219,7 +32337,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -32546,9 +32665,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "max_points",
@@ -32640,7 +32759,8 @@
             "type": "string"
           },
           "max_points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -32924,9 +33044,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "target_value",
@@ -32940,9 +33060,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "progress_value",
@@ -33005,12 +33125,14 @@
             "type": "boolean"
           },
           "progress_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "target_value": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -34724,9 +34846,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 32767,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -34772,9 +34894,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 32767,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "study_year",
@@ -34849,12 +34971,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "study_year": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -35974,9 +36098,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 32767,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "duration_minutes",
@@ -36075,7 +36199,8 @@
             "type": "string"
           },
           "duration_minutes": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -36150,9 +36275,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 32767,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "duration_minutes",
@@ -36166,7 +36291,8 @@
       "schema": {
         "properties": {
           "duration_minutes": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -36203,9 +36329,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 32767,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "duration_minutes",
@@ -36219,7 +36345,8 @@
       "schema": {
         "properties": {
           "duration_minutes": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -36370,9 +36497,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -36418,7 +36545,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -36489,9 +36617,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -36512,7 +36640,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -44122,9 +44251,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -44145,7 +44274,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -44664,9 +44794,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -44680,9 +44810,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "points",
@@ -44725,12 +44855,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -44866,9 +44998,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "time_limit_minutes",
@@ -44895,7 +45027,8 @@
             "$ref": "#/resources/QuizStatusEnum/schema"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -44983,9 +45116,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -45006,7 +45139,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -45421,9 +45555,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 32767,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "max_members",
@@ -45437,7 +45571,8 @@
       "schema": {
         "properties": {
           "max_members": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -45526,9 +45661,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "daily_study_minutes",
@@ -45563,7 +45698,8 @@
       "schema": {
         "properties": {
           "daily_study_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -45644,9 +45780,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "estimated_minutes",
@@ -45703,9 +45839,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -45723,12 +45859,14 @@
             "type": "string"
           },
           "estimated_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -46815,9 +46953,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "sort_order",
@@ -46860,7 +46998,8 @@
             "type": "string"
           },
           "sort_order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -46959,9 +47098,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -46975,9 +47114,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "points",
@@ -47021,12 +47160,14 @@
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -47690,9 +47831,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "correct_answers_count",
@@ -47706,9 +47847,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "wrong_answers_count",
@@ -47722,9 +47863,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "unanswered_count",
@@ -47738,9 +47879,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "duration_seconds",
@@ -47754,12 +47895,14 @@
       "schema": {
         "properties": {
           "correct_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "duration_seconds": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -47804,12 +47947,14 @@
             "type": "string"
           },
           "unanswered_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "wrong_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -47960,9 +48105,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "correct_answers_count",
@@ -47976,9 +48121,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "wrong_answers_count",
@@ -47992,9 +48137,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "unanswered_count",
@@ -48008,9 +48153,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "duration_seconds",
@@ -48047,12 +48192,14 @@
             "type": "array"
           },
           "correct_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "duration_seconds": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -48097,12 +48244,14 @@
             "type": "string"
           },
           "unanswered_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "wrong_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -48268,9 +48417,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "questions_count",
@@ -48284,9 +48433,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "time_limit_minutes",
@@ -48352,7 +48501,8 @@
             "type": "array"
           },
           "questions_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -48371,7 +48521,8 @@
             "readOnly": true
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -48660,9 +48811,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "correct_answers_count",
@@ -48676,9 +48827,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "wrong_answers_count",
@@ -48692,9 +48843,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "unanswered_count",
@@ -48708,9 +48859,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "duration_seconds",
@@ -48724,12 +48875,14 @@
       "schema": {
         "properties": {
           "correct_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "duration_seconds": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -48762,12 +48915,14 @@
             "type": "string"
           },
           "unanswered_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "wrong_answers_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           }
@@ -49065,9 +49220,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "time_limit_minutes",
@@ -49124,7 +49279,8 @@
             "type": "integer"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -49315,9 +49471,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "questions_count",
@@ -49331,9 +49487,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "time_limit_minutes",
@@ -49506,7 +49662,8 @@
             "type": "array"
           },
           "questions_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -49525,7 +49682,8 @@
             "readOnly": true
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -49678,9 +49836,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "questions_count",
@@ -49694,9 +49852,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "time_limit_minutes",
@@ -49755,7 +49913,8 @@
             "$ref": "#/resources/StudyPlanGenerationTypeEnum/schema"
           },
           "questions_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -49766,7 +49925,8 @@
             "$ref": "#/resources/QuizStatusEnum/schema"
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -49955,9 +50115,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "questions_count",
@@ -49971,9 +50131,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "time_limit_minutes",
@@ -50023,7 +50183,8 @@
             "type": "string"
           },
           "questions_count": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -50042,7 +50203,8 @@
             "readOnly": true
           },
           "time_limit_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -50177,9 +50339,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -50193,9 +50355,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "points",
@@ -50242,12 +50404,14 @@
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -50367,9 +50531,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -50383,9 +50547,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "points",
@@ -50428,12 +50592,14 @@
             "type": "string"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "points": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -51616,9 +51782,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -51643,7 +51809,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -51734,9 +51901,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -51757,7 +51924,8 @@
             "type": "boolean"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -55651,9 +55819,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "result_id",
@@ -55738,7 +55906,8 @@
           },
           "metadata": {},
           "result_id": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "nullable": true,
             "type": "integer"
@@ -56263,9 +56432,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 32767,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "max_members",
@@ -56360,7 +56529,8 @@
             "type": "boolean"
           },
           "max_members": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -56468,9 +56638,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 32767,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "max_members",
@@ -56484,7 +56654,8 @@
       "schema": {
         "properties": {
           "max_members": {
-            "maximum": 32767,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -56602,9 +56773,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "daily_study_minutes",
@@ -56675,7 +56846,8 @@
       "schema": {
         "properties": {
           "daily_study_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -56954,9 +57126,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "daily_study_minutes",
@@ -57068,7 +57240,8 @@
             "type": "string"
           },
           "daily_study_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -57636,9 +57809,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "estimated_minutes",
@@ -57695,9 +57868,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -57735,7 +57908,8 @@
             "type": "string"
           },
           "estimated_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -57744,7 +57918,8 @@
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -57826,9 +58001,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "estimated_minutes",
@@ -57863,9 +58038,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -57883,12 +58058,14 @@
             "type": "string"
           },
           "estimated_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
           "order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -58690,9 +58867,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "sort_order",
@@ -58778,7 +58955,8 @@
             "type": "string"
           },
           "sort_order": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -60872,9 +61050,9 @@
           "default": null,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "estimated_minutes",
@@ -60931,9 +61109,9 @@
           "default": 1,
           "description": null,
           "enum": null,
-          "format": null,
+          "format": "int64",
           "max_length": null,
-          "maximum": 2147483647,
+          "maximum": 9223372036854775807,
           "min_length": null,
           "minimum": 0,
           "name": "order",
@@ -60987,7 +61165,8 @@
             "type": "string"
           },
           "estimated_minutes": {
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
@@ -60997,7 +61176,8 @@
           },
           "order": {
             "default": 1,
-            "maximum": 2147483647,
+            "format": "int64",
+            "maximum": 9223372036854775807,
             "minimum": 0,
             "type": "integer"
           },
