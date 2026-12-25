@@ -163,6 +163,7 @@ INSTALLED_APPS = [
     "apps.study_groups.apps.StudyGroupsConfig",
     "apps.journey.apps.JourneyConfig",
     "apps.knowledge.apps.KnowledgeConfig",
+    "apps.catalog.apps.CatalogConfig",
 ]
 
 MIDDLEWARE = [

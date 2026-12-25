@@ -5,6 +5,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework.reverse import reverse
 
+from apps.catalog.models import CatalogResource
 from apps.projects.serializer_fields import active_project_field
 from apps.quizzes.serializers import QuizListSerializer
 from apps.study_plans.serializers import StudyPlanListSerializer
@@ -218,6 +219,7 @@ class StudentSourceListSerializer(_CapabilityFeaturesMixin, serializers.ModelSer
     subject_name = serializers.CharField(source='subject.name', read_only=True)
     collection_name = serializers.CharField(source='collection.name', read_only=True)
     collection_id = serializers.IntegerField(source='collection.id', read_only=True)
+    catalog_resource = serializers.PrimaryKeyRelatedField(read_only=True)
     capabilities = serializers.SerializerMethodField()
     # See StudentSourceBriefSerializer.project — exposed as public_id, not the pk.
     project: serializers.SlugRelatedField = serializers.SlugRelatedField(slug_field='public_id', read_only=True)
@@ -231,6 +233,7 @@ class StudentSourceListSerializer(_CapabilityFeaturesMixin, serializers.ModelSer
             'title',
             'description',
             'source_type',
+            'catalog_resource',
             'project',
             'subject',
             'subject_name',
@@ -276,10 +279,13 @@ class StudentSourceDetailSerializer(StudentSourceListSerializer):
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_file_url(self, obj):
-        if not obj.file:
-            return None
         request = self.context.get('request')
-        return reverse('student-source-download', kwargs={'pk': obj.pk}, request=request)
+        if obj.file:
+            return reverse('student-source-download', kwargs={'pk': obj.pk}, request=request)
+        resource = obj.catalog_resource if obj.catalog_resource_id else None
+        if resource is not None and resource.file:
+            return reverse('catalog-resource-download', kwargs={'pk': resource.pk}, request=request)
+        return None
 
     @extend_schema_field(serializers.CharField())
     def get_extracted_text_preview(self, obj):
@@ -306,6 +312,13 @@ class StudentSourceCreateSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True,
     )
+    # A student uploading their own copy of a catalogue resource (e.g. a book
+    # the university only links to) tags it so their summaries can be shared.
+    catalog_resource = serializers.PrimaryKeyRelatedField(
+        queryset=CatalogResource.objects.filter(is_published=True),
+        required=False,
+        allow_null=True,
+    )
     title = serializers.CharField(
         required=True,
         allow_blank=False,
@@ -327,7 +340,7 @@ class StudentSourceCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = StudentSource
         extra_kwargs = {'description': {'max_length': 5000}}
-        fields = ('id', 'title', 'description', 'project', 'subject', 'collection', 'file')
+        fields = ('id', 'title', 'description', 'project', 'subject', 'collection', 'catalog_resource', 'file')
         read_only_fields = ('id',)
 
     def validate_collection(self, value):
@@ -338,6 +351,16 @@ class StudentSourceCreateSerializer(serializers.ModelSerializer):
     def validate_project(self, value):
         if value and value.owner_id != self.context['request'].user.id:
             raise serializers.ValidationError('Project not found or not owned by the current user.')
+        return value
+
+    def validate_catalog_resource(self, value):
+        if value is None:
+            return value
+        from apps.catalog.services import catalog_available_track
+
+        track = catalog_available_track(self.context['request'].user)
+        if track is None or value.subject.track != track:
+            raise serializers.ValidationError('هذا المصدر غير متاح لكليتك.')
         return value
 
     def validate_file(self, value):
@@ -357,12 +380,31 @@ class StudentSourceCreateSerializer(serializers.ModelSerializer):
             # Blueprint 01_BACKEND.md §3.1: no source may be uploaded outside
             # a project.
             raise serializers.ValidationError({'project': 'A project is required to upload a source.'})
+        catalog_resource = attrs.get('catalog_resource')
+        if catalog_resource is not None:
+            from apps.catalog.models import ProjectCatalogLink
+
+            project = attrs.get('project')
+            if project is not None and (
+                ProjectCatalogLink.objects.filter(
+                    project=project, status=ProjectCatalogLink.Status.ACCEPTED
+                )
+                .exclude(subject=catalog_resource.subject)
+                .exists()
+            ):
+                raise serializers.ValidationError(
+                    {'catalog_resource': 'هذا المشروع يتبع مادة أخرى من منهج الجامعة.'}
+                )
+            if attrs.get('subject') is None:
+                attrs['subject'] = catalog_resource.subject.subject
         return attrs
 
     def create(self, validated_data):
+        from apps.catalog.models import ProjectCatalogLink
+
         file_metadata = self.context['file_metadata']
         Path(settings.MEDIA_ROOT).mkdir(parents=True, exist_ok=True)
-        return StudentSource.objects.create(
+        source = StudentSource.objects.create(
             user=self.context['request'].user,
             original_filename=file_metadata['original_filename'],
             file_size=file_metadata['file_size'],
@@ -371,6 +413,22 @@ class StudentSourceCreateSerializer(serializers.ModelSerializer):
             source_type=file_metadata['source_type'],
             **validated_data,
         )
+        catalog_resource = validated_data.get('catalog_resource')
+        if catalog_resource is not None and source.project_id is not None:
+            # Uploading one's own copy of a catalogue resource fulfils the
+            # project's subject suggestion just like attaching a hosted file.
+            ProjectCatalogLink.objects.update_or_create(
+                project=source.project,
+                subject=catalog_resource.subject,
+                defaults={'status': ProjectCatalogLink.Status.ACCEPTED},
+            )
+            if (
+                source.project.subject_id is None
+                and catalog_resource.subject.subject_id is not None
+            ):
+                source.project.subject = catalog_resource.subject.subject
+                source.project.save(update_fields=['subject', 'updated_at'])
+        return source
 
 
 class StudentSourceUpdateSerializer(serializers.ModelSerializer):

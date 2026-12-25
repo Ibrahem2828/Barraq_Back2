@@ -16,16 +16,26 @@ TXT_READ_LIMIT_BYTES = 2 * 1024 * 1024
 logger = logging.getLogger(__name__)
 
 
+def _source_file(source):
+    """The file backing a source: its own upload or its catalogue resource."""
+    if source.file:
+        return source.file
+    resource = source.catalog_resource if source.catalog_resource_id else None
+    if resource is not None and resource.file:
+        return resource.file
+    raise OSError('Source file is not available.')
+
+
 def _sha256_file(source):
     digest = hashlib.sha256()
-    with source.file.open('rb') as file_obj:
+    with _source_file(source).open('rb') as file_obj:
         for chunk in iter(lambda: file_obj.read(1024 * 1024), b''):
             digest.update(chunk)
     return digest.hexdigest()
 
 
 def _read_text_file(source):
-    with source.file.open('rb') as file_obj:
+    with _source_file(source).open('rb') as file_obj:
         content = file_obj.read(TXT_READ_LIMIT_BYTES + 1)
     if len(content) > TXT_READ_LIMIT_BYTES:
         raise ValidationError('الملف النصي كبير جدًا للمعالجة الفورية.')

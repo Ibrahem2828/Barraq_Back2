@@ -42,6 +42,7 @@ from .services import (
     fail_job,
     record_ai_stage,
     remote_failure_error,
+    source_content_field,
 )
 from .tasks import forward_ai_feedback
 
@@ -358,8 +359,11 @@ class InternalSourceManifestView(APIView):
     authentication_classes = []
 
     def get(self, request, pk):
-        source = get_object_or_404(StudentSource.objects.select_related('subject', 'collection'), pk=pk)
+        source = get_object_or_404(
+            StudentSource.objects.select_related('subject', 'collection', 'catalog_resource'), pk=pk
+        )
         _assert_requested_owner(request, source)
+        data_file = source_content_field(source)
         return Response({
             'source_id': str(source.id),
             'owner_user_id': str(source.user_id),
@@ -373,6 +377,7 @@ class InternalSourceManifestView(APIView):
                 'source_type': source.source_type,
                 'status': source.status,
                 'extension': source.extension,
+                'has_file': bool(data_file),
             },
         })
 
@@ -387,11 +392,14 @@ class InternalSourceDownloadView(APIView):
     authentication_classes = []
 
     def get(self, request, pk):
-        source = get_object_or_404(StudentSource, pk=pk)
+        source = get_object_or_404(
+            StudentSource.objects.select_related('catalog_resource'), pk=pk
+        )
         _assert_requested_owner(request, source)
-        if not source.file:
+        file_field = source_content_field(source)
+        if not file_field:
             raise Http404
-        response = FileResponse(source.file.open('rb'), content_type=source.mime_type or 'application/octet-stream')
+        response = FileResponse(file_field.open('rb'), content_type=source.mime_type or 'application/octet-stream')
         extension = f'.{source.extension}' if source.extension else ''
         response['Content-Disposition'] = f'attachment; filename="source-{source.id}{extension}"'
         response['X-Content-Type-Options'] = 'nosniff'
