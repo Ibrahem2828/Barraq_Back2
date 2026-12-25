@@ -1,7 +1,10 @@
+import hashlib
 import logging
 
 from celery import shared_task
 from django.conf import settings
+from django.contrib.auth.hashers import check_password
+from django.utils import timezone
 
 from .emailing import (
     build_otp_email,
@@ -9,6 +12,8 @@ from .emailing import (
     build_security_notice_email,
     build_welcome_email,
 )
+from .models import PendingRegistration
+from .msgplus import MsgPlusDeliveryError, send_registration_code
 from .services import cleanup_expired_pending_registrations
 
 logger = logging.getLogger(__name__)
@@ -44,10 +49,37 @@ def send_password_reset_email(self, email: str, reset_url: str):
 
 @shared_task(bind=True, max_retries=3, retry_backoff=True, retry_jitter=True, name="users.send_email_otp")
 def send_email_otp(self, email: str, code: str):
+    if settings.REGISTRATION_OTP_CHANNEL != "email":
+        return None
     try:
         return _dispatch(build_otp_email(email, code, settings.OTP_TTL_MINUTES), kind="otp")
     except Exception as exc:  # noqa: BLE001 -- any send failure should retry, not crash the worker
         raise self.retry(exc=exc) from exc
+
+
+@shared_task(bind=True, max_retries=3, ignore_result=True, name="users.send_registration_sms")
+def send_registration_sms(self, pending_id: int, issued_at: str, code: str):
+    if settings.REGISTRATION_OTP_CHANNEL != "sms":
+        return
+    now = timezone.now()
+    pending = PendingRegistration.objects.filter(
+        pk=pending_id, otp_channel="sms", last_otp_sent_at=issued_at, otp_expires_at__gt=now,
+    ).first()
+    if pending is None or not check_password(code, pending.otp_hash):
+        return
+    # Stable across worker retries of this exact issued code, and distinct for
+    # every newly issued code without depending on DB float rounding.
+    digest = hashlib.sha256(f"{pending_id}:{issued_at}".encode()).hexdigest()[:24]
+    key = f"baraq-reg-{pending_id}-{digest}"
+    try:
+        log_id = send_registration_code(pending.phone_number, code, key, student_name=pending.full_name)
+    except MsgPlusDeliveryError as exc:
+        delay = max(5 * 2 ** self.request.retries, exc.retry_after or 0)
+        if exc.retryable and timezone.now().timestamp() + delay < pending.otp_expires_at.timestamp():
+            raise self.retry(exc=exc, countdown=delay) from None
+        logger.warning("registration_sms_failed", extra={"delivery_reason": str(exc)})
+        return
+    logger.info("registration_sms_queued", extra={"msgplus_log_id": log_id})
 
 
 @shared_task(bind=True, max_retries=3, retry_backoff=True, retry_jitter=True, name="users.send_welcome_email")

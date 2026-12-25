@@ -35,6 +35,7 @@ from .serializers import (
     VerifyEmailOTPSerializer,
 )
 from .services import (
+    PendingOtpDispatch,
     issue_email_otp,
     resend_cooldown_remaining_seconds,
     resend_pending_registration,
@@ -46,6 +47,7 @@ from .services import (
 from .tasks import (
     send_email_otp,
     send_password_reset_email,
+    send_registration_sms,
     send_security_notice,
     send_welcome_email,
 )
@@ -89,6 +91,22 @@ def _enqueue_otp(email: str, code: str | None) -> None:
         raise RegistrationDeliveryUnavailable() from None
 
 
+def _enqueue_pending_otp(dispatch: PendingOtpDispatch) -> None:
+    if dispatch.code is None:
+        return
+    if dispatch.channel == "email":
+        _enqueue_otp(dispatch.normalized_email, dispatch.code)
+        return
+    try:
+        send_registration_sms.apply_async(
+            args=(dispatch.pending_id, dispatch.issued_at, dispatch.code),
+            argsrepr=f"({dispatch.pending_id}, <issued_at>, <redacted>)",
+        )
+    except Exception:  # noqa: BLE001 -- public errors omit all delivery details
+        logger.warning("registration_sms_enqueue_failed")
+        raise RegistrationDeliveryUnavailable(channel="sms") from None
+
+
 def _enqueue_courtesy(task, *args, kind: str) -> None:
     """Queue a non-critical message without ever failing the request that caused it.
 
@@ -118,13 +136,17 @@ class RegisterView(APIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         dispatch = start_pending_registration(**serializer.validated_data)
-        _enqueue_otp(dispatch.normalized_email, dispatch.code)
+        _enqueue_pending_otp(dispatch)
         return Response(
             {
                 'verification_required': True,
                 'email': dispatch.normalized_email,
                 'expires_in': dispatch.expires_in_seconds,
                 'resend_after_seconds': dispatch.resend_after_seconds,
+                **({
+                    'verification_channel': 'sms',
+                    'phone_last_digits': dispatch.phone_number[-4:],
+                } if dispatch.channel == 'sms' else {}),
             },
             status=status.HTTP_201_CREATED,
         )
@@ -238,7 +260,7 @@ class PasswordResetRequestView(APIView):
     tags=["Auth"],
     request=VerifyEmailOTPSerializer,
     responses={200: VerifiedEmailOTPResponseSerializer, 400: OpenApiTypes.OBJECT},
-    description="Verifies a registration email-OTP code and, on success, logs the user in "
+    description="Verifies a registration OTP code and, on success, logs the user in "
     "(same response shape as /auth/login/): {access, refresh, user}.",
 )
 class VerifyEmailOTPView(APIView):
@@ -306,7 +328,7 @@ class ResendEmailOTPView(APIView):
         # pending registration gets its own row-locking resend policy.
         dispatch = resend_pending_registration(email)
         if dispatch is not None:
-            _enqueue_otp(dispatch.normalized_email, dispatch.code)
+            _enqueue_pending_otp(dispatch)
             return Response(
                 {
                     'message': 'If registration is pending, a new code has been sent.',
@@ -317,7 +339,10 @@ class ResendEmailOTPView(APIView):
         else:
             # Legacy rows are retained only to finish registrations started
             # before PendingRegistration shipped. They never service new signups.
-            user = User.objects.filter(email__iexact=email, is_active=True, is_verified=False).first()
+            user = (
+                User.objects.filter(email__iexact=email, is_active=True, is_verified=False).first()
+                if settings.REGISTRATION_OTP_CHANNEL == "email" else None
+            )
             if user is None:
                 return Response(
                     {

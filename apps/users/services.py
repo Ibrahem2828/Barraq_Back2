@@ -15,12 +15,15 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 
 from .exceptions import RegistrationConflict, RegistrationValidationError
 from .identity import normalize_email
 from .models import EmailOTP, PendingRegistration, User
+from .msgplus import normalize_syrian_mobile
 
 OTP_LENGTH = 6
 OTP_TTL_MINUTES = 10
@@ -37,6 +40,10 @@ class PendingOtpDispatch:
     code: str | None
     expires_in_seconds: int
     resend_after_seconds: int
+    channel: str
+    phone_number: str
+    pending_id: int
+    issued_at: str
 
 
 def _setting_int(name: str, default: int) -> int:
@@ -90,6 +97,33 @@ def _ensure_send_budget(pending: PendingRegistration, *, now) -> None:
         )
 
 
+def _reserve_sms_send(phone_number: str, *, now) -> None:
+    """Share a per-phone send ceiling across emails and worker processes."""
+    window = int(_send_window().total_seconds())
+    bucket, elapsed = divmod(int(now.timestamp()), window)
+    phone_key = salted_hmac('registration-sms-budget', phone_number, algorithm='sha256').hexdigest()
+    key = f'registration-sms:{bucket}:{phone_key}'
+    remaining = window - elapsed
+    cache.add(key, 0, timeout=remaining + 1)
+    if cache.incr(key) > _send_limit():
+        raise RegistrationValidationError(
+            {'retry_after_seconds': [str(remaining)]}, code='otp_resend_limit_exceeded',
+        )
+
+
+def _pending_dispatch(pending: PendingRegistration, *, code, expires_in, resend_after):
+    return PendingOtpDispatch(
+        normalized_email=pending.normalized_email,
+        code=code,
+        expires_in_seconds=expires_in,
+        resend_after_seconds=resend_after,
+        channel=pending.otp_channel,
+        phone_number=pending.phone_number,
+        pending_id=pending.pk,
+        issued_at=pending.last_otp_sent_at.isoformat(),
+    )
+
+
 def _issue_pending_otp(pending: PendingRegistration, *, now) -> PendingOtpDispatch:
     """Replace the one active code and deliberately reset its attempts.
 
@@ -99,6 +133,8 @@ def _issue_pending_otp(pending: PendingRegistration, *, now) -> PendingOtpDispat
     """
 
     _ensure_send_budget(pending, now=now)
+    if pending.otp_channel == 'sms':
+        _reserve_sms_send(pending.phone_number, now=now)
     code = _new_code()
     pending.otp_hash = make_password(code)
     pending.otp_expires_at = now + _otp_ttl()
@@ -116,15 +152,12 @@ def _issue_pending_otp(pending: PendingRegistration, *, now) -> PendingOtpDispat
             'updated_at',
         ]
     )
-    return PendingOtpDispatch(
-        normalized_email=pending.normalized_email,
-        code=code,
-        expires_in_seconds=int(_otp_ttl().total_seconds()),
-        resend_after_seconds=_resend_cooldown(),
+    return _pending_dispatch(
+        pending, code=code, expires_in=int(_otp_ttl().total_seconds()), resend_after=_resend_cooldown(),
     )
 
 
-def _create_pending_registration(*, email: str, full_name: str, phone_number: str, password: str, now):
+def _create_pending_registration(*, email: str, full_name: str, phone_number: str, password: str, channel: str, now):
     code = _new_code()
     pending = PendingRegistration.objects.create(
         normalized_email=email,
@@ -132,16 +165,16 @@ def _create_pending_registration(*, email: str, full_name: str, phone_number: st
         phone_number=phone_number,
         password_hash=make_password(password),
         otp_hash=make_password(code),
+        otp_channel=channel,
         otp_expires_at=now + _otp_ttl(),
         otp_send_count=1,
         otp_send_window_started_at=now,
         last_otp_sent_at=now,
     )
-    return pending, PendingOtpDispatch(
-        normalized_email=pending.normalized_email,
-        code=code,
-        expires_in_seconds=int(_otp_ttl().total_seconds()),
-        resend_after_seconds=_resend_cooldown(),
+    if channel == 'sms':
+        _reserve_sms_send(phone_number, now=now)
+    return pending, _pending_dispatch(
+        pending, code=code, expires_in=int(_otp_ttl().total_seconds()), resend_after=_resend_cooldown(),
     )
 
 
@@ -151,21 +184,29 @@ def start_pending_registration(*, email: str, full_name: str, password: str, pho
     The newest submission always wins: a repeated register for a pending email
     replaces the stored password hash and profile data. Keeping the first
     submission instead let anyone who pre-registered a victim's email dictate
-    the password of the account the victim later verified. Because the
-    code only proves ownership of the mailbox, any credential change must also
-    invalidate the code issued for the previous credentials:
+    the password of the account the victim later verified. A credential change
+    invalidates the code issued for the previous credentials:
 
     * after the resend cooldown (or once the code expired) the data is
       overwritten and a fresh code replaces the old one, subject to the
       per-email hourly send budget (an exhausted budget rolls the overwrite
       back);
-    * inside the cooldown no email is sent, so a submission with the SAME
+    * inside the cooldown no new code is sent, so a submission with the SAME
       password (a double-submit/retry) changes nothing, while a submission
       with a DIFFERENT password overwrites the data and silently kills the
       in-flight code -- the caller must wait out ``resend_after_seconds`` and
       resend. The response shape is identical either way.
     """
 
+    channel = settings.REGISTRATION_OTP_CHANNEL
+    if channel == 'sms':
+        normalized_phone = normalize_syrian_mobile(phone_number)
+        if normalized_phone is None:
+            raise RegistrationValidationError(
+                {'phone_number': ['Enter a valid Syrian mobile number to receive the registration code.']},
+                code='otp_phone_required',
+            )
+        phone_number = normalized_phone
     normalized_email = normalize_email(email)
     now = timezone.now()
     with transaction.atomic():
@@ -189,6 +230,7 @@ def start_pending_registration(*, email: str, full_name: str, password: str, pho
                         full_name=full_name,
                         phone_number=phone_number,
                         password=password,
+                        channel=channel,
                         now=now,
                     )
                     return dispatch
@@ -197,37 +239,33 @@ def start_pending_registration(*, email: str, full_name: str, password: str, pho
                     normalized_email__iexact=normalized_email,
                 )
 
-        if pending.otp_expires_at <= now:
-            # No valid code remains, so a new form submission deliberately
-            # replaces the pending credentials/profile before issuing a code.
-            pending.full_name = full_name
-            pending.phone_number = phone_number
-            pending.password_hash = make_password(password)
-            pending.save(update_fields=['full_name', 'phone_number', 'password_hash', 'updated_at'])
-            return _issue_pending_otp(pending, now=now)
-
         cooldown = pending_resend_cooldown_remaining_seconds(pending, now=now)
-        if cooldown:
+        if cooldown and pending.otp_expires_at > now:
+            if pending.otp_channel != channel:
+                raise RegistrationValidationError(
+                    {'retry_after_seconds': [str(cooldown)]}, code='otp_resend_cooldown',
+                )
             if not check_password(password, pending.password_hash):
                 pending.full_name = full_name
                 pending.phone_number = phone_number
                 pending.password_hash = make_password(password)
-                # Nobody knows this replacement code: the previously mailed
-                # one must not verify credentials it was not issued for.
+                # Invalidate the previously delivered code without sending
+                # a new one during the cooldown.
                 pending.otp_hash = make_password(_new_code())
                 pending.save(
                     update_fields=['full_name', 'phone_number', 'password_hash', 'otp_hash', 'updated_at']
                 )
-            return PendingOtpDispatch(
-                normalized_email=pending.normalized_email,
+            return _pending_dispatch(
+                pending,
                 code=None,
-                expires_in_seconds=_seconds_until(pending.otp_expires_at, now),
-                resend_after_seconds=cooldown,
+                expires_in=_seconds_until(pending.otp_expires_at, now),
+                resend_after=cooldown,
             )
         pending.full_name = full_name
         pending.phone_number = phone_number
+        pending.otp_channel = channel
         pending.password_hash = make_password(password)
-        pending.save(update_fields=['full_name', 'phone_number', 'password_hash', 'updated_at'])
+        pending.save(update_fields=['full_name', 'phone_number', 'otp_channel', 'password_hash', 'updated_at'])
         return _issue_pending_otp(pending, now=now)
 
 
@@ -242,6 +280,11 @@ def resend_pending_registration(email: str) -> PendingOtpDispatch | None:
         ).first()
         if pending is None:
             return None
+        if pending.otp_channel != settings.REGISTRATION_OTP_CHANNEL:
+            raise RegistrationValidationError(
+                {'detail': ['Restart registration to request a code on the current channel.']},
+                code='otp_restart_required',
+            )
         cooldown = pending_resend_cooldown_remaining_seconds(pending, now=now)
         if cooldown:
             raise RegistrationValidationError(

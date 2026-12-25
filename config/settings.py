@@ -257,6 +257,20 @@ OTP_RESEND_COOLDOWN_SECONDS = env.int("OTP_RESEND_COOLDOWN_SECONDS", default=60)
 OTP_MAX_SENDS_PER_WINDOW = env.int("OTP_MAX_SENDS_PER_WINDOW", default=5)
 OTP_SEND_WINDOW_MINUTES = env.int("OTP_SEND_WINDOW_MINUTES", default=60)
 PENDING_REGISTRATION_RETENTION_HOURS = env.int("PENDING_REGISTRATION_RETENTION_HOURS", default=24)
+REGISTRATION_OTP_CHANNEL = env("REGISTRATION_OTP_CHANNEL", default="email").strip().lower()
+MSGPLUS_API_KEY = env("MSGPLUS_API_KEY", default="").strip()
+MSGPLUS_SENDER_NAME = env("MSGPLUS_SENDER_NAME", default="Msgplus").strip()
+MSGPLUS_SENDER_ID = env.int("MSGPLUS_SENDER_ID", default=0)
+MSGPLUS_TEMPLATE_ID = env.int("MSGPLUS_TEMPLATE_ID", default=3)
+if REGISTRATION_OTP_CHANNEL not in {"email", "sms"}:
+    raise ImproperlyConfigured("REGISTRATION_OTP_CHANNEL must be email or sms.")
+if REGISTRATION_OTP_CHANNEL == "sms" and (
+    not MSGPLUS_API_KEY
+    or MSGPLUS_SENDER_ID < 0
+    or not (MSGPLUS_SENDER_ID or MSGPLUS_SENDER_NAME)
+    or MSGPLUS_TEMPLATE_ID not in {1, 3}
+):
+    raise ImproperlyConfigured("SMS registration requires MsgPlus credentials, sender and template.")
 if (
     OTP_TTL_MINUTES < 5
     or OTP_MAX_ATTEMPTS < 1
@@ -488,6 +502,7 @@ CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_DEFAULT_QUEUE = "default"
 CELERY_TASK_ROUTES = {
     "users.send_email_otp": {"queue": "critical"},
+    "users.send_registration_sms": {"queue": "critical"},
     "users.send_password_reset_email": {"queue": "critical"},
     # A "your password changed" alert is how a theft becomes visible, so it
     # shares the latency-sensitive queue. The welcome note is courtesy mail and

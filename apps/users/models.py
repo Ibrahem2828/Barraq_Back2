@@ -123,6 +123,7 @@ class PendingRegistration(BaseModel):
     )
     password_hash = models.CharField(max_length=128)
     otp_hash = models.CharField(max_length=128)
+    otp_channel = models.CharField(max_length=5, choices=[('email', 'Email'), ('sms', 'SMS')], default='email')
     otp_expires_at = models.DateTimeField()
     otp_attempt_count = models.PositiveSmallIntegerField(default=0)
     otp_send_count = models.PositiveSmallIntegerField(default=0)

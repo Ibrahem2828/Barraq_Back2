@@ -16,9 +16,10 @@ class RegistrationDeliveryUnavailable(APIException):
     default_detail = 'Email delivery is temporarily unavailable.'
     default_code = 'email_delivery_unavailable'
 
-    def __init__(self):
-        self.domain_code = self.default_code
-        super().__init__({'detail': self.default_detail}, code=self.default_code)
+    def __init__(self, *, channel: str = 'email'):
+        self.domain_code = 'sms_delivery_unavailable' if channel == 'sms' else self.default_code
+        detail = 'SMS delivery is temporarily unavailable.' if channel == 'sms' else self.default_detail
+        super().__init__({'detail': detail}, code=self.domain_code)
 
 
 class RegistrationConflict(APIException):

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
 from drf_spectacular.utils import extend_schema_field
@@ -53,13 +54,17 @@ class RegisterSerializer(serializers.Serializer):
         max_length=20,
         required=False,
         allow_blank=True,
-        validators=[phone_number_validator],
     )
     password = serializers.CharField(write_only=True, min_length=10, max_length=256)
     password_confirm = serializers.CharField(write_only=True)
 
     def validate_email(self, value):
         return normalize_email(value)
+
+    def validate_phone_number(self, value):
+        if value and settings.REGISTRATION_OTP_CHANNEL == 'email':
+            phone_number_validator(value)
+        return value
 
     def validate(self, attrs):
         from django.contrib.auth.password_validation import validate_password
@@ -80,6 +85,8 @@ class RegisterResponseSerializer(serializers.Serializer):
     email = serializers.EmailField()
     expires_in = serializers.IntegerField(min_value=0)
     resend_after_seconds = serializers.IntegerField(min_value=0)
+    verification_channel = serializers.ChoiceField(choices=['email', 'sms'], required=False)
+    phone_last_digits = serializers.CharField(required=False)
 
 
 class ResendEmailOTPResponseSerializer(serializers.Serializer):
