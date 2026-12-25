@@ -165,10 +165,21 @@ def settle(job, usage=None):
         hold.state = "released"
     else:
         values = [usage.get(k) for k in ("input_tokens", "output_tokens")] if isinstance(usage, dict) else []
-        if not values or any(type(v) is not int or v < 0 for v in values) or not 0 < sum(values) <= hold.maximum:
+        if not values or any(type(v) is not int or v < 0 for v in values) or sum(values) > hold.maximum:
             raise ValidationError("Unconfirmed or out-of-range metering.")
-        TokenEntry.objects.create(owner=user, kind="usage", hold=hold, delta=-sum(values))
-        hold.state = "settled"
+        # A result the AI service served from its own cache is metered at zero
+        # because nothing was spent generating it. Demanding a positive sum
+        # read that as unmetered, and the ValidationError escaped complete_job:
+        # every cached result failed the learner's job with
+        # result_validation_failed (production, 2026-12-23 -- the same summary
+        # was accepted once, then rejected three times from cache). Charge
+        # nothing and release the hold. Malformed metering (missing keys, a
+        # non-int, a negative) and metering over the cap still raise above.
+        if total := sum(values):
+            TokenEntry.objects.create(owner=user, kind="usage", hold=hold, delta=-total)
+            hold.state = "settled"
+        else:
+            hold.state = "released"
     hold.save(update_fields=["state"])
 
 

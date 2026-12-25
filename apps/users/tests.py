@@ -345,97 +345,52 @@ class EmailOTPTests(APITestCase):
 
 
 @override_settings(ALLOWED_HOSTS=['testserver', 'localhost', '127.0.0.1'])
-class AccountDeletionTests(APITestCase):
-    """DELETE /api/v1/users/me/ -- authenticated self-service account deletion."""
+class SelfServiceDeletionIsClosedTests(APITestCase):
+    """A student cannot delete their own account.
+
+    The welcome token grant is per account and erasing the account freed its
+    e-mail address, so delete-then-register-again used to mint the grant again.
+    """
 
     def setUp(self):
         cache.clear()
         self.user = User.objects.create_user(
-            email='delete-me@example.com', password='StrongPass123!', full_name='Delete Me',
+            email='keep-me@example.com', password='StrongPass123!', full_name='Keep Me',
         )
         login = self.client.post(
             reverse('login'), {'email': self.user.email, 'password': 'StrongPass123!'}, format='json',
         )
         self.assertEqual(login.status_code, status.HTTP_200_OK)
-        self.access = login.data['access']
-        self.refresh = login.data['refresh']
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login.data['access']}")
 
-    def _authenticate(self):
-        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {self.access}')
-
-    def test_unauthenticated_delete_is_rejected(self):
+    def test_delete_is_not_allowed_and_changes_nothing(self):
         response = self.client.delete(reverse('user-me'))
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
         self.user.refresh_from_db()
         self.assertFalse(self.user.is_deleted)
+        self.assertTrue(self.user.is_active)
+        self.assertEqual(self.user.email, 'keep-me@example.com')
+        # Still signed in: nothing was revoked.
+        self.assertEqual(self.client.get(reverse('user-me')).status_code, status.HTTP_200_OK)
 
-    def test_authenticated_delete_succeeds_and_anonymizes(self):
-        self._authenticate()
-        response = self.client.delete(reverse('user-me'))
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn('message', response.data)
-
-        deleted = User.all_objects.get(pk=self.user.pk)
-        self.assertTrue(deleted.is_deleted)
-        self.assertFalse(deleted.is_active)
-        self.assertIsNotNone(deleted.deleted_at)
-        # PII is anonymized, not merely flagged.
-        self.assertNotEqual(deleted.email, 'delete-me@example.com')
-        self.assertEqual(deleted.full_name, '')
-        self.assertEqual(deleted.phone_number, '')
-        # Excluded from the default (soft-delete-aware) manager afterward.
-        self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
-
-    def test_cannot_authenticate_after_deletion(self):
-        self._authenticate()
+    def test_the_address_stays_taken_so_it_cannot_register_again(self):
         self.client.delete(reverse('user-me'))
-
-        # The very access token used to delete the account, still unexpired,
-        # is rejected on the next request -- not just future logins.
-        me = self.client.get(reverse('user-me'))
-        self.assertEqual(me.status_code, status.HTTP_401_UNAUTHORIZED)
-
-        login = self.client.post(
-            reverse('login'), {'email': 'delete-me@example.com', 'password': 'StrongPass123!'}, format='json',
+        self.client.credentials()
+        again = self.client.post(
+            reverse('register'),
+            {'email': 'keep-me@example.com', 'password': 'StrongPass123!', 'full_name': 'Again'},
+            format='json',
         )
-        self.assertEqual(login.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertIn(again.status_code, (status.HTTP_200_OK, status.HTTP_201_CREATED, status.HTTP_400_BAD_REQUEST))
+        self.assertEqual(User.objects.filter(email__iexact='keep-me@example.com').count(), 1)
+        self.assertFalse(User.all_objects.filter(email__iexact='keep-me@example.com', is_deleted=True).exists())
 
-    def test_refresh_token_is_blacklisted_after_deletion(self):
-        self._authenticate()
-        self.client.delete(reverse('user-me'))
-        self.client.credentials()  # the refresh endpoint itself needs no access token
-
-        refresh_response = self.client.post(reverse('token-refresh'), {'refresh': self.refresh}, format='json')
-        self.assertEqual(refresh_response.status_code, status.HTTP_401_UNAUTHORIZED)
-
-    def test_repeated_deletion_is_idempotent(self):
-        from apps.users.services import delete_user_account
-
-        self._authenticate()
-        first = self.client.delete(reverse('user-me'))
-        self.assertEqual(first.status_code, status.HTTP_200_OK)
-
-        # The normal flow can never reach the view a second time as this user
-        # (no valid token can be produced once deleted) -- call the service
-        # function directly to prove it tolerates being re-applied safely.
-        delete_user_account(self.user)
-
-        deleted = User.all_objects.get(pk=self.user.pk)
-        self.assertTrue(deleted.is_deleted)
-        self.assertEqual(deleted.email, f'deleted-user-{self.user.pk}@deleted.baraq.invalid')
-
-    def test_related_data_is_preserved_not_cascaded(self):
-        from apps.students.models import StudentProfile
-
-        profile, _ = StudentProfile.objects.get_or_create(user=self.user)
-
-        self._authenticate()
-        response = self.client.delete(reverse('user-me'))
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-
-        # Related rows survive a soft-delete -- only the account itself
-        # becomes unreachable (kept for legal/audit purposes, not cascaded).
-        self.assertTrue(StudentProfile.objects.filter(pk=profile.pk).exists())
+    def test_the_profile_can_still_be_read_and_edited(self):
+        self.assertEqual(self.client.get(reverse('user-me')).status_code, status.HTTP_200_OK)
+        patched = self.client.patch(reverse('user-me'), {'full_name': 'Kept Name'}, format='json')
+        self.assertEqual(patched.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.full_name, 'Kept Name')
 
 
 class CeleryQueueRoutingTests(TestCase):

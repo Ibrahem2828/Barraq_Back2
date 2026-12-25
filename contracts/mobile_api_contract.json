@@ -27401,111 +27401,7 @@
       },
       "content_type": null,
       "content_types": [],
-      "description": "Permanently deletes the caller's own account (self-service, GDPR/app-store style account deletion). Soft-deletes and anonymizes the account (email/name/phone are cleared, the row is kept only for legal/audit purposes tied to unrelated records), revokes every outstanding refresh token, and immediately prevents any further authentication as this user -- including with an access token issued before the call that has not yet expired. Idempotent: calling it again (were that ever possible -- it isn't, once the account can no longer authenticate) is a safe no-op.",
-      "domain": "users",
-      "headers": [
-        {
-          "description": "Access token from the shared JWT authentication API.",
-          "name": "Authorization",
-          "required": true,
-          "schema": {
-            "format": "Bearer JWT",
-            "type": "string"
-          }
-        },
-        {
-          "description": "Optional correlation ID; an invalid or omitted value is replaced by the server.",
-          "name": "X-Request-ID",
-          "required": false,
-          "schema": {
-            "pattern": "^[A-Za-z0-9._-]{8,128}$",
-            "type": "string"
-          }
-        }
-      ],
-      "id": "v1_users_me_destroy",
-      "idempotency": {
-        "key": null,
-        "supported": false
-      },
-      "method": "DELETE",
-      "name": "v1_users_me_destroy",
-      "notes": [],
-      "ownership": {
-        "required": true,
-        "rule": "The endpoint is bound to request.user."
-      },
-      "pagination": null,
-      "path": "/api/v1/users/me/",
-      "path_parameters": [],
-      "query_parameters": [],
-      "related_endpoints": [],
-      "request": {
-        "example": null,
-        "required": false,
-        "schema": null
-      },
-      "response_envelope": {
-        "applied": true,
-        "data_schema_location": "data for successful JSON responses; explicit payloads with success are preserved",
-        "note": "The response schemas in this contract describe the inner data value before EnvelopeJSONRenderer wraps it.",
-        "request_id_field": "request_id when a request exists"
-      },
-      "responses": {
-        "200": {
-          "content_types": [
-            "application/json"
-          ],
-          "description": "",
-          "schema": {
-            "$ref": "#/resources/MessageResponse/schema"
-          }
-        }
-      },
-      "side_effects": [],
-      "throttling": {
-        "configured_default_rates": {
-          "ai_requests": "100/day",
-          "anon": "60/hour",
-          "email_otp_resend": "5/hour",
-          "email_otp_verify": "20/hour",
-          "login": "10/minute",
-          "password_reset": "5/hour",
-          "register": "10/hour",
-          "uploads": "30/hour",
-          "user": "2000/day"
-        },
-        "global_scopes": [
-          "anon",
-          "user",
-          "scoped"
-        ],
-        "known": true,
-        "note": "Rates are environment-configurable Django settings; the values above are source defaults.",
-        "scope": null
-      }
-    },
-    {
-      "audience": "mobile",
-      "authentication": {
-        "mechanism": "Authorization: Bearer <access_token>",
-        "permissions": [],
-        "required": true,
-        "roles": [],
-        "type": "Bearer JWT"
-      },
-      "backend_source": {
-        "action": null,
-        "permission": [
-          "rest_framework.permissions.IsAuthenticated"
-        ],
-        "serializer": "apps.users.serializers.UserSerializer",
-        "url_file": "config/urls.py; config/api_urls.py; apps/users/urls.py",
-        "view": "apps.users.views.UserMeView"
-      },
-      "content_type": null,
-      "content_types": [],
-      "description": "",
+      "description": "The caller's own profile: read and edit, never delete.\n\nThere is deliberately no DELETE here. The welcome token grant and the free\nplan are keyed on the account, and erasing the account freed its e-mail\naddress, so delete-then-register-again meant a fresh grant every time.\nA student who wants an account removed asks support; an operator can erase\none with ``delete_user_account`` (see its note about what that frees).",
       "domain": "users",
       "headers": [
         {
@@ -27617,7 +27513,7 @@
         "application/x-www-form-urlencoded",
         "multipart/form-data"
       ],
-      "description": "",
+      "description": "The caller's own profile: read and edit, never delete.\n\nThere is deliberately no DELETE here. The welcome token grant and the free\nplan are keyed on the account, and erasing the account freed its e-mail\naddress, so delete-then-register-again meant a fresh grant every time.\nA student who wants an account removed asks support; an operator can erase\none with ``delete_user_account`` (see its note about what that frees).",
       "domain": "users",
       "headers": [
         {

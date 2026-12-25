@@ -388,7 +388,13 @@ def resend_cooldown_remaining_seconds(user: User) -> int:
 
 
 def delete_user_account(user: User) -> None:
-    """Soft-delete, anonymize and revoke every session for a user account."""
+    """Soft-delete, anonymize and revoke every session for a user account.
+
+    Operator use only: nothing over HTTP reaches this any more (see ``UserMeView``).
+    Be aware that it frees the original e-mail address, so the person can register
+    again and receive the welcome token grant a second time. Do not wire it back to
+    a student-facing endpoint without first recording the erased address.
+    """
 
     anonymized_email = f"deleted-user-{user.pk}@deleted.baraq.invalid"
     with transaction.atomic():
