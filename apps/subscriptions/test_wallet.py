@@ -89,6 +89,29 @@ class WalletTests(TransactionTestCase):
         self.assertEqual(TokenEntry.objects.count(), 1)
         self.assertEqual(Notification.objects.filter(idempotency_key="wallet:welcome").count(), 1)
 
+    def test_claim_welcome_if_available_credits_once_and_is_a_no_op_after(self):
+        entry = wallet.claim_welcome_if_available(self.one)
+        self.assertEqual(entry.delta, 45000)
+        self.assertIsNone(wallet.claim_welcome_if_available(self.one))
+        self.assertEqual(TokenEntry.objects.filter(owner=self.one, kind="welcome").count(), 1)
+
+    @override_settings(TOKEN_WALLET={**CFG, "enabled": False})
+    def test_claim_welcome_if_available_writes_nothing_while_wallet_off(self):
+        self.assertIsNone(wallet.claim_welcome_if_available(self.one))
+        self.assertFalse(TokenEntry.objects.exists())
+
+    def test_claim_welcome_if_available_honours_a_zero_welcome_policy(self):
+        from .models import TokenPolicy
+
+        TokenPolicy.objects.update_or_create(pk=1, defaults={"welcome_tokens": 0, "max_job_tokens": 80})
+        self.assertIsNone(wallet.claim_welcome_if_available(self.one))
+        self.assertFalse(TokenEntry.objects.exists())
+
+    def test_an_insufficient_balance_carries_its_domain_code(self):
+        with self.assertRaises(wallet.InsufficientTokens) as caught:
+            wallet.reserve(SimpleNamespace(user_id=self.one.pk, public_id=uuid4()))
+        self.assertEqual(caught.exception.domain_code, "insufficient_tokens")
+
     def test_concurrent_same_decision_and_lost_response(self):
         pay = self.send(self.one)
 

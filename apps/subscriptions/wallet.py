@@ -19,6 +19,7 @@ from apps.organizations.scope import has_global_scope
 
 from . import token_policy
 from .activation import payment_reference_key, validate_payment_reference
+from .exceptions import InsufficientTokens, WalletNotConfigured
 from .models import CashPayment, SettlementClaim, SubscriptionActivation, TokenEntry, TokenHold
 
 REVIEW = "payments.review"
@@ -141,6 +142,27 @@ def welcome(user):
     return entry
 
 
+@transaction.atomic
+def claim_welcome_if_available(user):
+    """Credit the one-time welcome grant if the student has not claimed it yet.
+
+    The welcome credit is every verified student's entitlement, but it used to
+    be granted only when the learner pressed "claim" on the wallet screen. With
+    the wallet switched on, anyone who went straight to a character started at
+    a zero balance and their first AI request failed at reserve() as
+    "Insufficient available tokens" -- which reached them as the generic
+    "check the entered data". Called before the first spend; a no-op when the
+    wallet is off, the policy offers no welcome credit, or it is already held.
+    """
+    if config().get("enabled") is not True:
+        return None
+    if token_policy.welcome_tokens() <= 0:
+        return None
+    if TokenEntry.objects.filter(owner=user, kind="welcome").exists():
+        return None
+    return welcome(user)
+
+
 def balances(user):
     posted = TokenEntry.objects.filter(owner=user).aggregate(n=Sum("delta"))["n"] or 0
     reserved = TokenHold.objects.filter(owner=user, state="reserved").aggregate(n=Sum("maximum"))["n"] or 0
@@ -157,9 +179,9 @@ def reserve(job):
     # the meter is still a deployment concern, so it stays in config().
     limit = token_policy.max_job_tokens()
     if config().get("meter") != "input_plus_output_v1" or not 1 <= limit <= 10**8:
-        raise ValidationError("Wallet metering is not configured.")
+        raise WalletNotConfigured()
     if balances(user)["available"] < limit:
-        raise ValidationError("Insufficient available tokens.")
+        raise InsufficientTokens()
     TokenHold.objects.create(owner=user, job=job.public_id, maximum=limit)
 
 
