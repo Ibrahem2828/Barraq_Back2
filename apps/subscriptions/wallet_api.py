@@ -88,6 +88,7 @@ class Wallet(Private):
             dict(
                 **wallet.balances(user),
                 packages=offers,
+                sham_cash_account=wallet.sham_cash_account() if offers else "",
                 instructions=wallet.payment_details()["instructions"] if offers else "",
                 payment=wallet.payment_details() if offers else {"link": "", "instructions": ""},
                 welcome=token_policy.welcome_tokens(),

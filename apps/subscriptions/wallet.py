@@ -35,6 +35,11 @@ def config():
     return getattr(settings, "TOKEN_WALLET", {})
 
 
+def sham_cash_account():
+    account = config().get("sham_cash_account")
+    return account if isinstance(account, str) and re.fullmatch(r"[a-f0-9]{32}", account) else ""
+
+
 def catalogue():
     """The cards on sale right now, or nothing when payments are not fully set up.
 
@@ -46,17 +51,20 @@ def catalogue():
     """
     cfg = config()
     policy = token_policy.policy()
+    account = sham_cash_account()
     instructions = (policy.payment_instructions or cfg.get("instructions") or "").strip()
     link = (policy.payment_link or "").strip()
     if not (
         cfg.get("meter") == "input_plus_output_v1"
         and cfg.get("payments") is True
         and 1 <= policy.max_job_tokens <= 10**8
-        and (instructions or link)
+        and (instructions or link or account)
     ):
         return []
     result = []
     for row in token_policy.packages(offered_only=True):
+        if account and row.currency != "SYP":
+            continue
         amount = f"{row.amount:.2f}"
         # The quote binds a receipt to the terms it was bought on: change a
         # price or a token count and every receipt still waiting for review
@@ -81,7 +89,10 @@ def catalogue():
 
 
 def payment_details():
-    """What the student needs to pay: the account link and the words beside it."""
+    """Payment instructions for current and older clients."""
+    account = sham_cash_account()
+    if account:
+        return {"link": "", "instructions": f"حوّل مبلغ الباقة عبر شام كاش إلى الحساب التالي، ثم ارفع الإيصال.\n{account}"}
     policy = token_policy.policy()
     return {
         "link": policy.payment_link,

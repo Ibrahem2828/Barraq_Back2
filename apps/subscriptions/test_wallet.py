@@ -17,7 +17,7 @@ from apps.admin_dashboard.models import AdminPermission, AuditLog
 from apps.notifications.models import Notification
 
 from . import wallet
-from .models import CashPayment, TokenEntry, TokenHold
+from .models import CashPayment, TokenEntry, TokenHold, TokenPackage
 from .reconcile import discrepancies
 
 CFG = {
@@ -177,6 +177,40 @@ class WalletTests(TransactionTestCase):
         self.assertEqual(wallet.balances(self.one)["balance"], 100)
         self.assertIn("tokenentry__delta", admin.get(ADMIN + "export/").content.decode())
         self.assertNotIn("preview", client.get(BASE).content.decode())
+
+    def test_sham_cash_destination_is_exposed_for_syp_packages_only(self):
+        client = self.client_for(self.one)
+        account = "a" * 32
+        cfg = {**CFG, "sham_cash_account": account}
+        with override_settings(TOKEN_WALLET=cfg):
+            # The seeded TST packages cannot be paid through the Sham Cash QR.
+            self.assertEqual(wallet.catalogue(), [])
+            TokenPackage.objects.update(currency="SYP")
+            response = client.get(BASE)
+            self.assertEqual(response.status_code, 200)
+            data = response.data
+            self.assertEqual(data["sham_cash_account"], account)
+            self.assertEqual(data["payment"]["link"], "")
+            self.assertIn(account, data["payment"]["instructions"])
+            offer = data["packages"][0]
+            # A quote binds only the package terms it was bought on, not the
+            # display account, so changing the account never invalidates cards.
+            with override_settings(TOKEN_WALLET=CFG):
+                self.assertEqual(wallet.catalogue()[0]["quote"], offer["quote"])
+            submitted = client.post(
+                BASE + "receipts/",
+                {"receipt": image(), "quote": offer["quote"], "reference": "ABC123"},
+                format="multipart",
+            )
+            self.assertEqual(submitted.status_code, 200)
+            self.assertEqual(submitted.data["status"], "pending")
+            self.assertEqual(wallet.balances(self.one)["balance"], 0)
+
+    def test_malformed_sham_cash_account_is_ignored(self):
+        with override_settings(TOKEN_WALLET={**CFG, "sham_cash_account": "test-account"}):
+            self.assertEqual(wallet.sham_cash_account(), "")
+            self.assertEqual(len(wallet.catalogue()), 3)
+            self.assertEqual(self.client_for(self.one).get(BASE).data["sham_cash_account"], "")
 
     def test_no_audit_no_credit(self):
         pay = self.send(self.one)
