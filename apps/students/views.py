@@ -3,14 +3,13 @@ from collections.abc import Sequence
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, permissions, status
-from rest_framework.permissions import BasePermission
 from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.projects.stage_projects import ensure_stage_projects
-
 from apps.common.pagination import StandardResultsSetPagination
+from apps.projects.stage_projects import ensure_stage_projects
 
 from .health_reference import reference
 from .models import StudentExam, StudentProfile
