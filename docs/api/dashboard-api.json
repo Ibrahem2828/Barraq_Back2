@@ -23756,7 +23756,7 @@
   "servers": [
     {
       "description": "Canonical production API origin",
-      "url": "http://localhost:8000"
+      "url": "https://api.baraqapp.com"
     }
   ],
   "x-baraq-contract-scope": "canonical-v1",
