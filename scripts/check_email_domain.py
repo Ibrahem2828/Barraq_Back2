@@ -2,6 +2,8 @@
 """Check whether a sending domain is authenticated well enough to reach the inbox.
 
     python scripts/check_email_domain.py baraqapp.com --dkim-selector s1 --dkim-selector s2
+    python scripts/check_email_domain.py baraqapp.com --dkim-selector resend \
+        --bounce-domain send        # when the provider delegates SPF to a subdomain
 
 Uses only the standard library and DNS-over-HTTPS (dns.google), so it runs the
 same on a laptop, in CI and on the server. Exit status is 1 when SPF or DMARC is
@@ -40,6 +42,17 @@ def query(name: str, record_type: str) -> list[str]:
         quoted = re.findall(r'"([^"]*)"', data)
         values.append(''.join(quoted) if record_type == 'TXT' and quoted else data)
     return values
+
+
+# Providers increasingly stop asking for an SPF record on the domain itself.
+# Resend's current setup points a bounce subdomain at its own zone with a CNAME
+# (send.<domain> -> send.forge.rmta.net), and that zone carries the SPF record
+# and the bounce MX. SPF is evaluated against the envelope sender, which lives
+# on that subdomain, so the apex legitimately has no SPF record and alignment
+# still holds: the subdomain and the From header share an organisational
+# domain, which is what DMARC's relaxed mode requires. A checker that only
+# looked at the apex would report a correctly configured domain as broken.
+DEFAULT_BOUNCE_LABELS = ('send', 'rsend')
 
 
 def check_spf(domain: str) -> tuple[bool, str]:
@@ -94,6 +107,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('domain')
     parser.add_argument('--dkim-selector', action='append', default=[], dest='selectors')
+    parser.add_argument(
+        '--bounce-domain',
+        action='append',
+        default=[],
+        dest='bounce_domains',
+        help='Subdomain label (or full name) carrying the provider\'s SPF record, when the '
+             f'apex has none. Defaults to trying {", ".join(DEFAULT_BOUNCE_LABELS)}.',
+    )
     args = parser.parse_args()
     domain = args.domain.strip().lower()
 
@@ -103,7 +124,26 @@ def main() -> int:
     print(f'MX    : {"; ".join(mx) if mx else "none (the domain cannot receive replies or bounces)"}')
 
     ok, detail = check_spf(domain)
-    print(f'SPF   : {"OK" if ok else "FAIL"} -- {detail}')
+    if ok:
+        print(f'SPF   : OK -- at the apex: {detail}')
+    else:
+        # No usable SPF on the domain itself. Before calling that a failure,
+        # look where a delegating provider actually puts it.
+        delegated = []
+        for label in tuple(args.bounce_domains) or DEFAULT_BOUNCE_LABELS:
+            name = label if '.' in label else f'{label}.{domain}'
+            sub_ok, sub_detail = check_spf(name)
+            if sub_ok:
+                delegated.append((name, sub_detail))
+        if delegated:
+            ok = True
+            for name, sub_detail in delegated:
+                print(f'SPF   : OK -- delegated to {name}: {sub_detail}')
+            print('        (the apex has no SPF record, which is correct for this style of '
+                  'setup: SPF is checked against the envelope sender on the subdomain above, '
+                  'and it aligns with the From domain under DMARC relaxed mode)')
+        else:
+            print(f'SPF   : FAIL -- {detail}')
     failures += not ok
 
     ok, detail = check_dmarc(domain)

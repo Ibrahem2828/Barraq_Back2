@@ -489,6 +489,10 @@ CELERY_TASK_DEFAULT_QUEUE = "default"
 CELERY_TASK_ROUTES = {
     "users.send_email_otp": {"queue": "critical"},
     "users.send_password_reset_email": {"queue": "critical"},
+    # A "your password changed" alert is how a theft becomes visible, so it
+    # shares the latency-sensitive queue. The welcome note is courtesy mail and
+    # deliberately stays on the default queue, behind the codes students wait for.
+    "users.send_security_notice": {"queue": "critical"},
 }
 # Durable-dispatch safety net (spec: "Accepted job loss: 0"). Requires a
 # `celery beat` process running alongside the worker(s) in every deployment.
@@ -611,6 +615,10 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Baraq <no-reply@baraqapp
 EMAIL_REPLY_TO = env("EMAIL_REPLY_TO", default="")
 # Domain used in Message-ID headers (a domain Baraq owns, not the container hostname).
 EMAIL_MESSAGE_ID_DOMAIN = env("EMAIL_MESSAGE_ID_DOMAIN", default="baraqapp.com")
+# Absolute HTTPS URL of the approved Baraq logo, used as the email masthead.
+# Left empty on purpose: Gmail and Outlook hide remote images until the reader
+# allows them, so the templates fall back to the typographic wordmark and no
+# message depends on an image loading. Never point this at a tracking URL.
 EMAIL_LOGO_URL = env("EMAIL_LOGO_URL", default="")
 if EMAIL_LOGO_URL and not EMAIL_LOGO_URL.lower().startswith("https://"):
     raise ImproperlyConfigured("EMAIL_LOGO_URL must be an absolute HTTPS URL.")
